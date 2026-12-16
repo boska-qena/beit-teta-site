@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://nominatim.openstreetmap.org; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>كاشير بيت تيتا</title>
+<link rel="icon" href="../brand/teta-logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="pos.css?v=1">
+</head>
+<body>
+<header class="top">
+  <h1>كاشير بيت تيتا</h1>
+  <span id="sync" class="pill" role="status">...</span>
+  <button id="ordersBtn" type="button" hidden>الطلبات</button>
+  <a href="manager.html">المدير</a>
+</header>
+
+<noscript><p class="wrap err">الكاشير محتاج JavaScript.</p></noscript>
+
+<main id="login" hidden>
+  <section class="panel">
+    <h2>دخول الكاشير</h2>
+    <form id="loginForm" autocomplete="off">
+      <label for="pin">الرقم السري للكاشير</label>
+      <input id="pin" type="password" inputmode="numeric" autocomplete="off" required>
+      <label class="row plain"><input id="remember" type="checkbox" class="cb"> <span class="grow">افتكرني على الجهاز ده</span></label>
+      <p id="loginMsg" class="err" role="alert"></p>
+      <button class="btn full" type="submit">دخول</button>
+    </form>
+    <p class="note">الرقم بيتحقق منه السيرفر. المدير هو اللي بيحدده من صفحة المدير.</p>
+  </section>
+</main>
+
+<main id="app" hidden>
+  <input id="q" type="search" placeholder="ابحث عن صنف" aria-label="ابحث عن صنف" autocomplete="off">
+  <div id="chips" role="group" aria-label="الأقسام"></div>
+  <ul id="list" class="items"></ul>
+  <p id="empty" class="note" hidden>مفيش أصناف هنا.</p>
+</main>
+
+<div class="bar" id="bar" hidden>
+  <button id="openCheckout" class="btn" type="button"><span id="cnt">السلة فاضية</span><span id="sum"></span></button>
+</div>
+
+<dialog id="co" aria-labelledby="coTitle">
+  <div class="dlg">
+    <h2 id="coTitle">إتمام الطلب</h2>
+    <div class="seg" role="group" aria-label="نوع الطلب">
+      <button type="button" class="chip" id="modeDel" aria-pressed="true">توصيل</button>
+      <button type="button" class="chip" id="modePick" aria-pressed="false">استلام من المحل</button>
+    </div>
+    <table class="sum" id="lines"></table>
+    <label for="cName">اسم العميل (اختياري)</label>
+    <input id="cName" type="text" maxlength="60" autocomplete="off">
+    <label for="cPhone">التليفون (اختياري)</label>
+    <input id="cPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="off">
+    <section id="delBox">
+      <label>موقع العميل</label>
+      <div class="row">
+        <button type="button" class="btn olive" id="gpsBtn">📍 حدد موقع العميل (GPS)</button>
+        <select id="savedSel" aria-label="عنوان محفوظ"><option value="">عنوان محفوظ...</option></select>
+      </div>
+      <p id="gpsMsg" class="note" role="status"></p>
+      <p class="note">بعد تحديد الموقع، اسم الشارع بيتجاب من OpenStreetMap (بيتبعتله الإحداثيات بس). تقدر تكتب العنوان بنفسك وتتجاهله.</p>
+      <label for="addr">العنوان</label>
+      <textarea id="addr" maxlength="200"></textarea>
+      <label for="kmIn">المسافة بالكيلومتر</label>
+      <input id="kmIn" type="text" inputmode="decimal" autocomplete="off" placeholder="تتحسب من الـGPS أو اكتبها بنفسك">
+      <p id="kmSrc" class="note"></p>
+    </section>
+    <label for="note">ملاحظات (اختياري)</label>
+    <input id="note" type="text" maxlength="200" autocomplete="off">
+    <table class="sum" id="totals"></table>
+    <p id="coMsg" class="err" role="alert"></p>
+    <div class="row">
+      <button type="button" class="btn alt" id="coClose">رجوع للأصناف</button>
+      <button type="button" class="btn alt" id="clearCart">تفريغ السلة</button>
+      <button type="button" class="btn" id="saveOrder">تأكيد وحفظ الطلب</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="rc" aria-labelledby="rcTitle">
+  <div class="dlg">
+    <h2 id="rcTitle">الإيصال</h2>
+    <p id="rcState" class="note" role="status"></p>
+    <div id="rcBody"></div>
+    <div class="row mt">
+      <button type="button" class="btn" id="printBtn">طباعة</button>
+      <button type="button" class="btn alt" id="copyBtn">نسخ النص</button>
+      <button type="button" class="btn olive" id="retryBtn" hidden>إعادة إرسال</button>
+      <button type="button" class="btn alt" id="newBtn">طلب جديد</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="od" aria-labelledby="odTitle">
+  <div class="dlg">
+    <h2 id="odTitle">آخر الطلبات</h2>
+    <div id="odList"></div>
+    <div class="row"><button type="button" class="btn alt" id="odRefresh">تحديث</button><button type="button" class="btn" id="odClose">إغلاق</button></div>
+  </div>
+</dialog>
+
+<div id="printArea" aria-hidden="true"></div>
+<div id="toast" class="toast" role="status"></div>
+<script src="config.js?v=1"></script>
+<script src="core.js?v=1"></script>
+<script src="cashier.js?v=1"></script>
+</body>
+</html>

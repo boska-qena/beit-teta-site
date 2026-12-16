@@ -1,0 +1,309 @@
+/* Cashier: menu -> cart -> delivery fee (GPS or typed km) -> saved order + receipt. */
+(function () {
+  "use strict";
+  var T = Teta, h = T.h, $ = T.$;
+  var PIN_KEY = "teta_cashier_pin", PEND_KEY = "teta_pending_orders_v1";
+  var menu = null, cart = {}, cat = "", query = "", mode = "delivery";
+  var geo = null, kmSource = "", lastOrder = null, pollTimer = null;
+
+  /* ---------- pending (unsent) orders survive offline / reload ---------- */
+  function pending() { try { return JSON.parse(localStorage.getItem(PEND_KEY) || "[]"); } catch (e) { return []; } }
+  function setPending(a) { try { localStorage.setItem(PEND_KEY, JSON.stringify(a.slice(-30))); } catch (e) {} }
+
+  function setSync(txt, bad) { var s = $("sync"); s.textContent = txt; s.className = "pill" + (bad ? " bad" : ""); }
+
+  /* ---------- boot / login ---------- */
+  function boot() {
+    setSync("...");
+    T.call("status").then(function (st) {
+      if (!st.setup) { showLogin("النظام لسه متجهزش. المدير لازم يفتح صفحة المدير ويجهزه أول مرة."); $("loginForm").hidden = true; return; }
+      var pin = T.getPin(PIN_KEY);
+      if (pin) return tryLogin(pin, true); else showLogin("");
+    }).catch(function (e) {
+      var c = T.cachedMenu();
+      if (c) { menu = c; showLogin("مفيش اتصال بالسيرفر (" + T.errText(e) + "). تقدر تتصفح آخر منيو محفوظ بس مش هتقدر تحفظ طلبات.", true); }
+      else showLogin(T.errText(e));
+    });
+  }
+  function showLogin(msg) { $("login").hidden = false; $("app").hidden = true; $("bar").hidden = true; $("loginMsg").textContent = msg || ""; setSync("غير متصل", true); }
+
+  function tryLogin(pin, silent) {
+    return T.call("auth", { pin: pin }).then(function () {
+      T.setPin(PIN_KEY, pin, $("remember").checked || !!localStorage.getItem(PIN_KEY));
+      return T.call("menu");
+    }).then(function (d) {
+      menu = d.menu; T.cacheMenu(menu);
+      $("login").hidden = true; $("app").hidden = false; $("bar").hidden = false; $("ordersBtn").hidden = false;
+      setSync("متصل"); buildChips(); renderList(); renderBar(); flushPending(); startPoll();
+    }).catch(function (e) {
+      if (e === "bad_pin" || e === "locked") T.clearPin(PIN_KEY);
+      showLogin(T.errText(e));
+    });
+  }
+  $("loginForm").addEventListener("submit", function (ev) { ev.preventDefault(); tryLogin($("pin").value.trim(), false); $("pin").value = ""; });
+
+  /* Menu refresh every 20 s while the tab is visible, so manager edits show up. Never touches the open checkout. */
+  function startPoll() {
+    clearInterval(pollTimer);
+    pollTimer = setInterval(function () {
+      if (document.hidden || $("co").open) return;
+      T.call("menu").then(function (d) {
+        if (d.menu.rev !== menu.rev) { menu = d.menu; T.cacheMenu(menu); pruneCart(); buildChips(); renderList(); renderBar(); T.toast("المنيو اتحدّث"); }
+        setSync("متصل");
+      }).catch(function () { setSync("مفيش اتصال", true); });
+    }, 20000);
+  }
+
+  /* ---------- menu ---------- */
+  function visibleCats() { return menu.cats.filter(function (c) { return !c.hidden; }); }
+  function itemById(id) { for (var i = 0; i < menu.items.length; i++) if (menu.items[i].id === id) return menu.items[i]; return null; }
+  function pruneCart() {
+    Object.keys(cart).forEach(function (id) { var it = itemById(id); if (!it || it.hidden) delete cart[id]; });
+  }
+  function buildChips() {
+    var cs = visibleCats(), box = $("chips"); T.clear(box);
+    if (!cs.some(function (c) { return c.id === cat; })) cat = cs.length ? cs[0].id : "";
+    cs.forEach(function (c) {
+      box.appendChild(h("button", { class: "chip", type: "button", "aria-pressed": String(c.id === cat), text: c.label, onclick: function () { cat = c.id; query = ""; $("q").value = ""; buildChips(); renderList(); } }));
+    });
+  }
+  function norm(s) { return String(s).replace(/[\u064b-\u065f\u0670]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").toLowerCase(); }
+  $("q").addEventListener("input", function () { query = norm(this.value.trim()); renderList(); });
+
+  function renderList() {
+    var ul = $("list"); T.clear(ul);
+    var hid = {}; menu.cats.forEach(function (c) { hid[c.id] = c.hidden; });
+    var rows = menu.items.filter(function (it) {
+      if (it.hidden || hid[it.c]) return false;
+      return query ? norm(it.n).indexOf(query) !== -1 : it.c === cat;
+    });
+    $("empty").hidden = rows.length > 0;
+    rows.forEach(function (it) {
+      var out = h("output", { text: String(cart[it.id] || 0) });
+      function set(q) { q = Math.max(0, Math.min(99, q)); if (q) cart[it.id] = q; else delete cart[it.id]; out.textContent = String(q); renderBar(); }
+      ul.appendChild(h("li", { class: "item" }, [
+        h("div", { class: "nm" }, [h("div", { text: it.n }), h("div", { class: "pr", text: T.money(it.p) })]),
+        h("div", { class: "step" }, [
+          h("button", { type: "button", "aria-label": "إنقاص " + it.n, text: "−", onclick: function () { set((cart[it.id] || 0) - 1); } }),
+          out,
+          h("button", { type: "button", class: "plus", "aria-label": "زيادة " + it.n, text: "+", onclick: function () { set((cart[it.id] || 0) + 1); } })
+        ])
+      ]));
+    });
+  }
+
+  /* ---------- totals (display only; the server recomputes everything) ---------- */
+  function cartLines() {
+    return Object.keys(cart).map(function (id) { var it = itemById(id); return it ? { id: id, n: it.n, p: it.p, q: cart[id] } : null; }).filter(Boolean);
+  }
+  function subtotal() { return cartLines().reduce(function (s, l) { return s + Math.round(l.p * 100) * l.q; }, 0) / 100; }
+  function kmValue() { var v = T.parseNum($("kmIn").value); return isFinite(v) ? v : NaN; }
+  function feeFor(km) { return Math.round(km * menu.settings.rate); }
+  function renderBar() {
+    var n = cartLines().reduce(function (s, l) { return s + l.q; }, 0);
+    $("cnt").textContent = n ? "السلة: " + n.toLocaleString("ar-EG") + " قطعة" : "السلة فاضية";
+    $("sum").textContent = n ? T.money(subtotal()) : "";
+  }
+  $("openCheckout").addEventListener("click", function () {
+    if (!cartLines().length) { T.toast("اختار صنف الأول", true); return; }
+    $("coMsg").textContent = ""; renderCheckout(); $("co").showModal();
+  });
+  $("coClose").addEventListener("click", function () { $("co").close(); });
+  $("clearCart").addEventListener("click", function () { if (confirm("تفريغ السلة؟")) { cart = {}; $("co").close(); renderList(); renderBar(); } });
+
+  function setMode(m) {
+    mode = m; $("modeDel").setAttribute("aria-pressed", String(m === "delivery")); $("modePick").setAttribute("aria-pressed", String(m === "pickup"));
+    $("delBox").hidden = m !== "delivery"; renderCheckout();
+  }
+  $("modeDel").addEventListener("click", function () { setMode("delivery"); });
+  $("modePick").addEventListener("click", function () { setMode("pickup"); });
+
+  function renderCheckout() {
+    var t = $("lines"); T.clear(t);
+    cartLines().forEach(function (l) {
+      t.appendChild(h("tr", null, [h("td", { text: l.n + " × " + l.q.toLocaleString("ar-EG") }), h("td", { text: T.money(Math.round(l.p * 100) * l.q / 100) })]));
+    });
+    var sub = subtotal(), tt = $("totals"); T.clear(tt);
+    tt.appendChild(h("tr", null, [h("td", { text: "إجمالي الأصناف" }), h("td", { text: T.money(sub) })]));
+    var fee = 0, km = kmValue();
+    if (mode === "delivery") {
+      if (isFinite(km) && km > 0 && km <= 100) {
+        fee = feeFor(km);
+        tt.appendChild(h("tr", null, [h("td", { text: "التوصيل: " + T.km(km) + " × " + T.money(menu.settings.rate) }), h("td", { text: T.money(fee) })]));
+      } else {
+        tt.appendChild(h("tr", null, [h("td", { text: "التوصيل" }), h("td", { class: "err", text: "المسافة مطلوبة" })]));
+      }
+    }
+    tt.appendChild(h("tr", { class: "total" }, [h("td", { text: "الإجمالي" }), h("td", { text: T.money(sub + fee) })]));
+    $("kmSrc").textContent = kmSource === "gps" ? "المسافة بخط مستقيم من المحل لموقع العميل (مش مسافة الطريق الفعلية). تقدر تعدلها."
+      : kmSource === "saved" ? "المسافة من العنوان المحفوظ."
+      : kmSource === "manual" ? "مسافة مكتوبة يدوي." : "";
+  }
+  $("kmIn").addEventListener("input", function () { kmSource = this.value.trim() ? "manual" : ""; renderCheckout(); });
+
+  /* ---------- location ---------- */
+  function fillSaved() {
+    var s = $("savedSel"); while (s.options.length > 1) s.remove(1);
+    (menu.saved || []).forEach(function (a) { var o = document.createElement("option"); o.value = a.id; o.textContent = a.name; s.appendChild(o); });
+  }
+  $("savedSel").addEventListener("change", function () {
+    var a = (menu.saved || []).filter(function (x) { return x.id === $("savedSel").value; })[0];
+    if (!a) return;
+    $("addr").value = a.name; geo = null;
+    var km = a.km != null ? a.km : T.haversineKm(menu.settings.lat, menu.settings.lon, a.lat, a.lon);
+    if (a.lat != null) geo = { lat: a.lat, lon: a.lon, acc: 0 };
+    $("kmIn").value = String(Math.round(km * 100) / 100); kmSource = "saved"; $("gpsMsg").textContent = ""; renderCheckout();
+  });
+  $("gpsBtn").addEventListener("click", function () {
+    var msg = $("gpsMsg"); msg.className = "note";
+    if (!navigator.geolocation) { msg.className = "err"; msg.textContent = "المتصفح ده مفيهوش تحديد موقع. اكتب المسافة بنفسك أو اختار عنوان محفوظ."; return; }
+    msg.textContent = "بنحدد الموقع..."; $("gpsBtn").disabled = true;
+    navigator.geolocation.getCurrentPosition(function (p) {
+      $("gpsBtn").disabled = false;
+      var lat = p.coords.latitude, lon = p.coords.longitude, acc = Math.round(p.coords.accuracy || 0);
+      geo = { lat: lat, lon: lon, acc: acc };
+      var km = Math.round(T.haversineKm(menu.settings.lat, menu.settings.lon, lat, lon) * 100) / 100;
+      $("kmIn").value = String(km); kmSource = "gps"; $("savedSel").value = "";
+      msg.className = acc > 500 ? "err" : "okc";
+      msg.textContent = "تم تحديد الموقع (دقة ±" + acc.toLocaleString("ar-EG") + " متر)" + (acc > 500 ? ". الدقة ضعيفة، راجع المسافة." : "") + (km > 100 ? " المسافة كبيرة جداً، غالباً الموقع غلط." : "");
+      renderCheckout();
+      if (!$("addr").value.trim()) {
+        $("addr").placeholder = "بنجيب اسم العنوان...";
+        T.nominatim(lat, lon).then(function (a) {
+          $("addr").placeholder = "";
+          if (a && !$("addr").value.trim()) $("addr").value = a;
+        });
+      }
+    }, function (err) {
+      $("gpsBtn").disabled = false; msg.className = "err";
+      msg.textContent = err.code === 1 ? "الإذن مرفوض. اسمح بالموقع من إعدادات المتصفح، أو اكتب المسافة بنفسك، أو اختار عنوان محفوظ. مفيش توصيل بيتحسب من غير مسافة."
+        : err.code === 3 ? "تحديد الموقع اتأخر. جرب تاني أو اكتب المسافة بنفسك." : "مقدرناش نحدد الموقع. اكتب المسافة بنفسك أو اختار عنوان محفوظ.";
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  });
+
+  /* ---------- save order ---------- */
+  function validate() {
+    if (!cartLines().length) return "السلة فاضية";
+    if (mode === "delivery") {
+      var km = kmValue();
+      if (!isFinite(km)) return "اكتب المسافة بالكيلومتر أو حدد الموقع";
+      if (km <= 0) return "المسافة لازم تكون أكبر من صفر. لو العميل في المحل اختار استلام من المحل";
+      if (km > 100) return "المسافة أكبر من ١٠٠ كم. راجع الموقع";
+      if (!$("addr").value.trim() && !geo) return "اكتب العنوان أو حدد الموقع";
+    }
+    var ph = $("cPhone").value.trim().replace(/[\u0660-\u0669]/g, function (d) { return d.charCodeAt(0) - 0x660; });
+    if (ph && !/^[0-9+\s-]{5,20}$/.test(ph)) return "رقم التليفون غلط";
+    return "";
+  }
+  function buildOrder() {
+    var o = { uid: T.uid(), mode: mode, lines: cartLines().map(function (l) { return { id: l.id, q: l.q }; }),
+      name: $("cName").value.trim(), phone: $("cPhone").value.trim().replace(/[\u0660-\u0669]/g, function (d) { return d.charCodeAt(0) - 0x660; }),
+      note: $("note").value.trim(), address: mode === "delivery" ? $("addr").value.trim() : "" };
+    if (mode === "delivery") { o.km = kmValue(); if (geo && kmSource === "gps") { o.lat = geo.lat; o.lon = geo.lon; } }
+    return o;
+  }
+  /* local preview of the order, used only if the server can't be reached */
+  function localReceipt(o) {
+    var lines = cartLines(), sub = subtotal(), fee = o.mode === "delivery" ? feeFor(o.km) : 0;
+    return { uid: o.uid, no: "—", time: new Date().toISOString(), mode: o.mode, name: o.name, phone: o.phone, address: o.address, km: o.km || 0, fee: fee,
+      subtotal: sub, total: sub + fee, lines: lines.map(function (l) { return { n: l.n, p: l.p, q: l.q }; }), note: o.note };
+  }
+  $("saveOrder").addEventListener("click", function () {
+    var bad = validate(); $("coMsg").textContent = bad; if (bad) return;
+    var o = buildOrder(), btn = $("saveOrder"); btn.disabled = true; btn.textContent = "بنحفظ...";
+    T.call("createOrder", { pin: T.getPin(PIN_KEY), order: o }).then(function (d) {
+      showReceipt(d.order, true);
+    }).catch(function (e) {
+      if (e === "network" || e === "timeout") {
+        var p = pending(); p.push(o); setPending(p);
+        showReceipt(localReceipt(o), false);
+      } else {
+        if (e === "bad_pin") { T.clearPin(PIN_KEY); location.reload(); return; }
+        $("coMsg").textContent = T.errText(e);
+        if (e === "unknown_item") T.call("menu").then(function (d) { menu = d.menu; pruneCart(); renderList(); renderBar(); renderCheckout(); });
+      }
+    }).then(function () { btn.disabled = false; btn.textContent = "تأكيد وحفظ الطلب"; });
+  });
+
+  function flushPending() {
+    var p = pending(); if (!p.length) return;
+    var rest = [];
+    p.reduce(function (chain, o) {
+      return chain.then(function () { return T.call("createOrder", { pin: T.getPin(PIN_KEY), order: o }); })
+        .catch(function (e) { if (e === "network" || e === "timeout") rest.push(o); /* other errors: server refused, drop */ });
+    }, Promise.resolve()).then(function () {
+      setPending(rest);
+      if (p.length - rest.length) T.toast("اتبعت " + (p.length - rest.length).toLocaleString("ar-EG") + " طلب كان معلّق");
+    });
+  }
+
+  /* ---------- receipt ---------- */
+  function receiptNode(o, saved) {
+    var wrap = h("div", { dir: "rtl" });
+    wrap.appendChild(h("h3", { text: (menu.settings.name || "بيت تيتا") + (o.no !== "—" ? " — طلب #" + o.no : "") }));
+    wrap.appendChild(h("div", { class: "note", text: T.dateTime(o.time) + " · " + (o.mode === "delivery" ? "توصيل" : "استلام من المحل") }));
+    if (o.name) wrap.appendChild(h("div", { text: "العميل: " + o.name }));
+    if (o.phone) wrap.appendChild(h("div", { text: "تليفون: " + o.phone }));
+    if (o.address) wrap.appendChild(h("div", { text: "العنوان: " + o.address }));
+    var t = h("table", { class: "sum" });
+    o.lines.forEach(function (l) { t.appendChild(h("tr", null, [h("td", { text: l.n + " × " + Number(l.q).toLocaleString("ar-EG") }), h("td", { text: T.money(l.p * l.q) })])); });
+    t.appendChild(h("tr", null, [h("td", { text: "إجمالي الأصناف" }), h("td", { text: T.money(o.subtotal) })]));
+    if (o.mode === "delivery") t.appendChild(h("tr", null, [h("td", { text: "التوصيل " + T.km(o.km) + " × " + T.money(menu.settings.rate) + " (خط مستقيم)" }), h("td", { text: T.money(o.fee) })]));
+    t.appendChild(h("tr", { class: "total" }, [h("td", { text: "الإجمالي" }), h("td", { text: T.money(o.total) })]));
+    wrap.appendChild(t);
+    if (o.note) wrap.appendChild(h("div", { text: "ملاحظات: " + o.note }));
+    if (!saved) wrap.appendChild(h("div", { class: "err", text: "لم يُحفظ على السيرفر بعد" }));
+    return wrap;
+  }
+  function receiptText(o) {
+    var L = [(menu.settings.name || "بيت تيتا") + (o.no !== "—" ? " - طلب #" + o.no : ""), T.dateTime(o.time)];
+    o.lines.forEach(function (l) { L.push(l.n + " x" + l.q + " = " + T.money(l.p * l.q)); });
+    L.push("الأصناف: " + T.money(o.subtotal));
+    if (o.mode === "delivery") L.push("التوصيل " + T.km(o.km) + ": " + T.money(o.fee));
+    L.push("الإجمالي: " + T.money(o.total));
+    return L.join("\n");
+  }
+  function showReceipt(o, saved) {
+    lastOrder = o; $("co").close();
+    T.clear($("rcBody")); $("rcBody").appendChild(receiptNode(o, saved));
+    T.clear($("printArea")); $("printArea").appendChild(receiptNode(o, saved));
+    $("rcState").textContent = saved ? "اتحفظ الطلب على السيرفر ✔" : "السيرفر مش متاح. الطلب محفوظ على الجهاز وهيتبعت أول ما الاتصال يرجع.";
+    $("rcState").className = saved ? "okc" : "err";
+    $("retryBtn").hidden = saved; $("rc").showModal();
+  }
+  $("printBtn").addEventListener("click", function () { window.print(); });
+  $("copyBtn").addEventListener("click", function () {
+    var t = receiptText(lastOrder);
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { T.toast("اتنسخ"); }, function () { T.toast("المتصفح منع النسخ", true); });
+  });
+  $("retryBtn").addEventListener("click", function () { flushPending(); setTimeout(function () { if (!pending().length) { $("rcState").textContent = "اتبعت للسيرفر ✔"; $("rcState").className = "okc"; $("retryBtn").hidden = true; } }, 2500); });
+  $("newBtn").addEventListener("click", function () {
+    cart = {}; geo = null; kmSource = ""; ["cName", "cPhone", "addr", "kmIn", "note"].forEach(function (id) { $(id).value = ""; });
+    $("savedSel").value = ""; $("gpsMsg").textContent = ""; setMode("delivery");
+    $("rc").close(); renderList(); renderBar(); fillSaved();
+  });
+
+  /* ---------- recent orders ---------- */
+  function loadOrders() {
+    var box = $("odList"); T.clear(box); box.appendChild(h("p", { class: "note", text: "بنحمّل..." }));
+    T.call("listOrders", { pin: T.getPin(PIN_KEY) }).then(function (d) {
+      T.clear(box); var pend = pending();
+      if (pend.length) box.appendChild(h("p", { class: "err", text: pend.length.toLocaleString("ar-EG") + " طلب لسه معلّق على الجهاز ومش متبعت." }));
+      if (!d.orders.length) box.appendChild(h("p", { class: "note", text: "مفيش طلبات." }));
+      d.orders.forEach(function (o) {
+        box.appendChild(h("details", { class: "ord" }, [
+          h("summary", null, [h("b", { text: "#" + o.no }), h("span", { text: T.money(o.total) }), h("span", { class: "tag", text: o.mode === "delivery" ? "توصيل" : "استلام" }), h("span", { class: "note", text: T.dateTime(o.time) })]),
+          receiptNode(o, true)
+        ]));
+      });
+    }).catch(function (e) { T.clear(box); box.appendChild(h("p", { class: "err", text: T.errText(e) })); });
+  }
+  $("ordersBtn").addEventListener("click", function () { $("od").showModal(); loadOrders(); });
+  $("odRefresh").addEventListener("click", loadOrders);
+  $("odClose").addEventListener("click", function () { $("od").close(); });
+
+  /* fill saved addresses whenever checkout opens */
+  $("openCheckout").addEventListener("click", fillSaved);
+  window.addEventListener("online", function () { if (menu) flushPending(); });
+  boot();
+})();
