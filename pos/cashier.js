@@ -2,14 +2,62 @@
 (function () {
   "use strict";
   var T = Teta, h = T.h, $ = T.$;
-  var TOK_KEY = "teta_cashier_tok", PEND_KEY = "teta_pending_orders_v1";
+  var TOK_KEY = "teta_cashier_tok", LEGACY_KEY = "teta_pending_orders_v1"; /* v2 offline queue: read-only now, never written again */
   var menu = null, cart = {}, cat = "", query = "", mode = "delivery";
-  var geo = null, kmSource = "", lastOrder = null, pollTimer = null;
+  var geo = null, kmSource = "", lastOrder = null, pollTimer = null, attempt = null;
   var SRC_TXT = { gps: "GPS الموبايل ده", pasted: "موقع العميل اللي اتلصق", manual: "مسافة مكتوبة يدوي", saved: "عنوان محفوظ" };
 
-  /* ---------- pending (unsent) orders survive offline / reload ---------- */
-  function pending() { try { return JSON.parse(localStorage.getItem(PEND_KEY) || "[]"); } catch (e) { return []; } }
-  function setPending(a) { try { localStorage.setItem(PEND_KEY, JSON.stringify(a.slice(-30))); } catch (e) {} }
+  /* ---------- legacy queue (left by the previous version) ----------
+     This version never stores customer data offline. If an older version left unsent orders on this device, nothing is sent
+     or deleted automatically: the cashier sees them and decides, order by order. */
+  function legacy() { try { var a = JSON.parse(localStorage.getItem(LEGACY_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function legacyWrite(a) { try { if (a.length) localStorage.setItem(LEGACY_KEY, JSON.stringify(a)); else localStorage.removeItem(LEGACY_KEY); } catch (e) {} }
+  function legacyValid(o) { return o && typeof o === "object" && Array.isArray(o.lines) && o.lines.length && typeof o.uid === "string"; }
+  function legacyText(o) {
+    if (!legacyValid(o)) return "طلب تالف";
+    return [o.mode === "delivery" ? "توصيل" : "استلام", o.name, o.phone, o.address].filter(Boolean).join(" · ") + "\n" +
+      o.lines.map(function (l) { return (l.id || "?") + " ×" + l.q; }).join("، ") + (o.km ? "\nمسافة: " + o.km + " كم" : "") + (o.note ? "\nملاحظة: " + o.note : "");
+  }
+  function showLegacy() {
+    var items = legacy(), box = $("lgList"); T.clear(box);
+    if (!items.length) { if ($("lg").open) $("lg").close(); return; }
+    $("lgCount").textContent = items.length.toLocaleString("ar-EG");
+    items.forEach(function (o, i) {
+      var msg = h("div", { class: "err", role: "status" });
+      var row = h("div", { class: "ord" }, [
+        h("pre", { class: "legacy", text: legacyText(o) }), msg,
+        h("div", { class: "row" }, [
+          h("button", { type: "button", class: "btn olive", text: "إرسال الطلب ده", disabled: !legacyValid(o), onclick: function () {
+            this.disabled = true; var btn = this;
+            T.call("createOrder", { token: T.getTok(TOK_KEY), order: o }).then(function () {
+              legacyWrite(legacy().filter(function (x) { return !(x && x.uid === o.uid); })); T.toast("اتبعت الطلب"); showLegacy();
+            }).catch(function (e) {
+              btn.disabled = false;
+              if (e === "bad_token") { sessionExpired(); return; }
+              msg.textContent = "ماتبعتش: " + T.errText(e) + ". الطلب لسه محفوظ هنا. انسخ نصه لو عايز تحتفظ بيه.";
+            });
+          } }),
+          h("button", { type: "button", class: "btn alt", text: "نسخ النص", onclick: function () {
+            (navigator.clipboard ? navigator.clipboard.writeText(legacyText(o)) : Promise.reject()).then(function () { T.toast("اتنسخ"); }, function () { msg.textContent = "المتصفح منع النسخ."; });
+          } }),
+          h("button", { type: "button", class: "btn danger", text: "حذف", onclick: function () {
+            if (!confirm("حذف الطلب ده من الجهاز نهائياً؟")) return;
+            var rest = legacy(); rest.splice(i, 1); legacyWrite(rest); showLegacy();
+          } })
+        ])
+      ]);
+      box.appendChild(row);
+    });
+    if (!$("lg").open) $("lg").showModal();
+  }
+  function checkLegacy() { if (legacy().length) showLegacy(); }
+
+  /* session ended while the tab is open: keep the cart in memory, close dialogs, ask for the PIN again (no reload) */
+  function sessionExpired() {
+    T.clearTok(TOK_KEY); clearInterval(pollTimer);
+    ["co", "rc", "od", "lg"].forEach(function (id) { if ($(id).open) $(id).close(); });
+    showLogin("الجلسة انتهت. ادخل بالرقم السري تاني. السلة وبيانات الطلب لسه موجودة قدامك.");
+  }
 
   function setSync(txt, bad) { var s = $("sync"); s.textContent = txt; s.className = "pill" + (bad ? " bad" : ""); }
 
@@ -35,7 +83,7 @@
     return T.call("menu", { token: T.getTok(TOK_KEY) }).then(function (d) {
       menu = d.menu;
       $("login").hidden = true; $("app").hidden = false; $("bar").hidden = false; $("ordersBtn").hidden = false; $("logoutBtn").hidden = false;
-      setSync("متصل"); buildChips(); renderList(); renderBar(); flushPending(); startPoll();
+      setSync("متصل"); buildChips(); renderList(); renderBar(); startPoll(); checkLegacy();
     });
   }
   function resume() {
@@ -61,7 +109,7 @@
       T.call("menu", { token: T.getTok(TOK_KEY) }).then(function (d) {
         if (d.menu.rev !== menu.rev) { menu = d.menu; pruneCart(); buildChips(); renderList(); renderBar(); T.toast("المنيو اتحدّث"); }
         setSync("متصل");
-      }).catch(function (e) { if (e === "bad_token") { T.clearTok(TOK_KEY); location.reload(); } else setSync("مفيش اتصال", true); });
+      }).catch(function (e) { if (e === "bad_token") sessionExpired(); else setSync("مفيش اتصال", true); });
     }, 20000);
   }
 
@@ -118,6 +166,7 @@
   $("openCheckout").addEventListener("click", function () {
     if (!cartLines().length) { T.toast("اختار صنف الأول", true); return; }
     $("coMsg").textContent = ""; renderCheckout(); $("co").showModal();
+    if (attempt && attempt.unknown) unresolved(); else { lockForm(false); retryUi(false); }
   });
   $("coClose").addEventListener("click", function () { $("co").close(); });
   $("clearCart").addEventListener("click", function () { if (confirm("تفريغ السلة؟")) { cart = {}; $("co").close(); renderList(); renderBar(); } });
@@ -225,40 +274,64 @@
     if (mode === "delivery") { o.km = kmValue(); o.src = kmSource; if (geo && (kmSource === "gps" || kmSource === "pasted")) { o.lat = geo.lat; o.lon = geo.lon; } }
     return o;
   }
-  /* local preview of the order, used only if the server can't be reached */
-  function localReceipt(o) {
-    var lines = cartLines(), sub = subtotal(), fee = o.mode === "delivery" ? feeFor(o.km) : 0;
-    return { uid: o.uid, no: "—", time: new Date().toISOString(), mode: o.mode, name: o.name, phone: o.phone, address: o.address, km: o.km || 0, fee: fee,
-      src: o.src, subtotal: sub, total: sub + fee, lines: lines.map(function (l) { return { n: l.n, p: l.p, q: l.q }; }), note: o.note };
+  /* One attempt per distinct order content. While the outcome of a send is UNKNOWN (the request left the device but no
+     reply came back) the payload is frozen: retrying sends exactly the same order with the same uid, and the server returns
+     the existing order for a known uid. So a lost reply can never become a second order, and an edit can never silently
+     become a different order under an old uid. */
+  function attemptFor() {
+    if (attempt && attempt.unknown) return attempt.payload;
+    var o = buildOrder(), sig = JSON.stringify(Object.assign({}, o, { uid: "" }));
+    if (!attempt || attempt.sig !== sig) attempt = { sig: sig, uid: T.uid() };
+    o.uid = attempt.uid; attempt.payload = o; return o;
   }
-  $("saveOrder").addEventListener("click", function () {
-    var bad = validate(); $("coMsg").textContent = bad; if (bad) return;
-    var o = buildOrder(), btn = $("saveOrder"); btn.disabled = true; btn.textContent = "بنحفظ...";
+  function lockForm(on) {
+    ["cName", "cPhone", "addr", "kmIn", "note", "locPaste", "locBtn", "gpsBtn", "savedSel", "modeDel", "modePick", "clearCart"]
+      .forEach(function (id) { var e = $(id); if (e) e.disabled = !!on; });
+  }
+  function retryUi(on) { $("coCheck").hidden = !on; $("coAbort").hidden = !on; }
+  function setCoState(txt) { $("coState").textContent = txt || ""; $("coState").hidden = !txt; }
+  var MSG_UNKNOWN = "مش قادرين نأكد إن الطلب اتحفظ. الاتصال قطع قبل ما السيرفر يرد، وممكن يكون الطلب وصل واتحفظ فعلًا. " +
+    "البيانات مقفولة زي ما هي. اضغط «تحقق وأعد المحاولة بنفس البيانات»: لو الطلب كان اتحفظ هيرجعلك نفس الطلب ومش هيتكرر. " +
+    "متعدلش الطلب وتتبعتش واحد تاني قبل ما تتأكد، وإلا ممكن يتسجل مرتين.";
+  var MSG_NOT_SENT = "الطلب لسه ما اتبعتش خالص: النت مقطوع على الجهاز، ومفيش حاجة خرجت من الموبايل. الطلب مش محفوظ في أي حتة. " +
+    "البيانات قدامك زي ما هي، وتقدر تعدلها أو تحاول تاني لما النت يرجع.";
+  function unresolved() {
+    attempt.unknown = true; lockForm(true); retryUi(true);
+    setCoState(MSG_UNKNOWN);
+    var b = $("saveOrder"); b.disabled = false; b.textContent = "تحقق وأعد المحاولة بنفس البيانات";
+  }
+  function resolved() {
+    attempt = null; lockForm(false); retryUi(false); setCoState("");
+    var b = $("saveOrder"); b.disabled = false; b.textContent = "تأكيد وحفظ الطلب";
+  }
+  function send(o) {
+    var btn = $("saveOrder");
+    if (navigator.onLine === false) { /* nothing left the device: definitely not on the server */
+      setCoState(MSG_NOT_SENT); retryUi(false);
+      btn.disabled = false; btn.textContent = "إعادة المحاولة"; return;
+    }
+    btn.disabled = true; btn.textContent = "بنحفظ..."; setCoState("");
     T.call("createOrder", { token: T.getTok(TOK_KEY), order: o }).then(function (d) {
-      showReceipt(d.order, true);
+      resolved(); showReceipt(d.order);
     }).catch(function (e) {
-      if (e === "network" || e === "timeout") {
-        var p = pending(); p.push(o); setPending(p);
-        showReceipt(localReceipt(o), false);
-      } else {
-        if (e === "bad_token") { T.clearTok(TOK_KEY); location.reload(); return; }
-        $("coMsg").textContent = T.errText(e);
-        if (e === "unknown_item") T.call("menu", { token: T.getTok(TOK_KEY) }).then(function (d) { menu = d.menu; pruneCart(); renderList(); renderBar(); renderCheckout(); });
-      }
-    }).then(function () { btn.disabled = false; btn.textContent = "تأكيد وحفظ الطلب"; });
-  });
-
-  function flushPending() {
-    var p = pending(); if (!p.length) return;
-    var rest = [];
-    p.reduce(function (chain, o) {
-      return chain.then(function () { return T.call("createOrder", { token: T.getTok(TOK_KEY), order: o }); })
-        .catch(function (e) { if (e === "network" || e === "timeout") rest.push(o); /* other errors: server refused, drop */ });
-    }, Promise.resolve()).then(function () {
-      setPending(rest);
-      if (p.length - rest.length) T.toast("اتبعت " + (p.length - rest.length).toLocaleString("ar-EG") + " طلب كان معلّق");
+      if (e === "network" || e === "timeout") { unresolved(); return; }
+      if (e === "bad_token") { resolved(); sessionExpired(); return; } /* server refused before saving: nothing was stored */
+      /* the server answered and refused: this order is definitely not saved */
+      resolved();
+      $("coMsg").textContent = T.errText(e);
+      if (e === "unknown_item") T.call("menu", { token: T.getTok(TOK_KEY) }).then(function (d) { menu = d.menu; pruneCart(); renderList(); renderBar(); renderCheckout(); });
     });
   }
+  $("saveOrder").addEventListener("click", function () {
+    if (attempt && attempt.unknown) { send(attempt.payload); return; } /* same frozen order, same uid */
+    var bad = validate(); $("coMsg").textContent = bad; if (bad) return;
+    send(attemptFor());
+  });
+  $("coCheck").addEventListener("click", function () { $("co").close(); $("od").showModal(); loadOrders(); });
+  $("coAbort").addEventListener("click", function () {
+    if (!confirm("تلغي المحاولة؟ لو الطلب كان اتحفظ فعلًا هيظهر في «آخر الطلبات». راجعه الأول لو مش متأكد. لو ألغيت وعملت طلب جديد ممكن يتسجل مرتين.")) return;
+    resolved(); T.toast("اتلغت المحاولة. راجع آخر الطلبات لو عايز تتأكد.");
+  });
 
   /* ---------- receipt ---------- */
   function receiptNode(o, saved) {
@@ -287,32 +360,33 @@
     L.push("الإجمالي: " + T.money(o.total));
     return L.join("\n");
   }
-  function showReceipt(o, saved) {
+  function showReceipt(o) {
+    var saved = true;
     lastOrder = o; $("co").close();
     T.clear($("rcBody")); $("rcBody").appendChild(receiptNode(o, saved));
     T.clear($("printArea")); $("printArea").appendChild(receiptNode(o, saved));
-    $("rcState").textContent = saved ? "اتحفظ الطلب على السيرفر ✔" : "السيرفر مش متاح. الطلب محفوظ على الجهاز وهيتبعت أول ما الاتصال يرجع.";
-    $("rcState").className = saved ? "okc" : "err";
-    $("retryBtn").hidden = saved; $("rc").showModal();
+    $("rcState").textContent = "اتحفظ الطلب على السيرفر ✔"; $("rcState").className = "okc"; $("rc").showModal();
   }
   $("printBtn").addEventListener("click", function () { window.print(); });
   $("copyBtn").addEventListener("click", function () {
     var t = receiptText(lastOrder);
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { T.toast("اتنسخ"); }, function () { T.toast("المتصفح منع النسخ", true); });
   });
-  $("retryBtn").addEventListener("click", function () { flushPending(); setTimeout(function () { if (!pending().length) { $("rcState").textContent = "اتبعت للسيرفر ✔"; $("rcState").className = "okc"; $("retryBtn").hidden = true; } }, 2500); });
+  /* customer details must not linger in the page after the receipt is closed */
+  function clearReceipt() { T.clear($("rcBody")); T.clear($("printArea")); lastOrder = null; }
+  $("rc").addEventListener("close", clearReceipt);
   $("newBtn").addEventListener("click", function () {
     cart = {}; geo = null; kmSource = ""; ["cName", "cPhone", "addr", "kmIn", "note"].forEach(function (id) { $(id).value = ""; });
     $("savedSel").value = ""; $("gpsMsg").textContent = ""; setMode("delivery");
-    $("rc").close(); renderList(); renderBar(); fillSaved();
+    $("rc").close(); clearReceipt(); resolved(); renderList(); renderBar(); fillSaved();
   });
 
   /* ---------- recent orders ---------- */
   function loadOrders() {
     var box = $("odList"); T.clear(box); box.appendChild(h("p", { class: "note", text: "بنحمّل..." }));
     T.call("listOrders", { token: T.getTok(TOK_KEY) }).then(function (d) {
-      T.clear(box); var pend = pending();
-      if (pend.length) box.appendChild(h("p", { class: "err", text: pend.length.toLocaleString("ar-EG") + " طلب لسه معلّق على الجهاز ومش متبعت." }));
+      T.clear(box);
+      if (legacy().length) box.appendChild(h("button", { type: "button", class: "btn olive", text: legacy().length.toLocaleString("ar-EG") + " طلب قديم متخزن على الجهاز: افتحهم", onclick: function () { $("od").close(); showLegacy(); } }));
       if (!d.orders.length) box.appendChild(h("p", { class: "note", text: "مفيش طلبات." }));
       d.orders.forEach(function (o) {
         box.appendChild(h("details", { class: "ord" }, [
@@ -324,10 +398,11 @@
   }
   $("ordersBtn").addEventListener("click", function () { $("od").showModal(); loadOrders(); });
   $("odRefresh").addEventListener("click", loadOrders);
+  $("lgClose").addEventListener("click", function () { $("lg").close(); });
   $("odClose").addEventListener("click", function () { $("od").close(); });
 
+  ["cName", "cPhone", "addr", "kmIn", "note"].forEach(function (id) { $(id).addEventListener("input", function () { if (attempt && attempt.unknown) return; if ($("coState").textContent) { setCoState(""); $("saveOrder").textContent = "تأكيد وحفظ الطلب"; } }); });
   /* fill saved addresses whenever checkout opens */
   $("openCheckout").addEventListener("click", fillSaved);
-  window.addEventListener("online", function () { if (menu) flushPending(); });
   boot();
 })();
