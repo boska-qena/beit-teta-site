@@ -96,14 +96,13 @@
     var b = document.createElement("button");
     b.className = "chip";
     b.type = "button";
-    b.role = "tab";
     b.textContent = c.label;
     b.dataset.cat = c.id;
-    b.setAttribute("aria-selected", String(c.id === active));
+    b.setAttribute("aria-pressed", String(c.id === active));
     b.addEventListener("click", function () {
       active = c.id;
       Array.prototype.forEach.call(chips.children, function (el) {
-        el.setAttribute("aria-selected", String(el.dataset.cat === active));
+        el.setAttribute("aria-pressed", String(el.dataset.cat === active));
       });
       render();
     });
@@ -188,16 +187,25 @@
 
   var drawer = document.getElementById("drawer");
   var scrim = document.getElementById("scrim");
+  var lastFocus = null;
   function openCart() {
+    lastFocus = document.activeElement;
     drawer.classList.add("open");
     drawer.setAttribute("aria-hidden", "false");
+    drawer.removeAttribute("inert");
     scrim.hidden = false;
+    document.getElementById("closeCart").focus();
   }
   function closeCart() {
     drawer.classList.remove("open");
     drawer.setAttribute("aria-hidden", "true");
+    drawer.setAttribute("inert", "");
     scrim.hidden = true;
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && drawer.classList.contains("open")) closeCart();
+  });
   document.getElementById("cartBtn").addEventListener("click", openCart);
   document.getElementById("closeCart").addEventListener("click", closeCart);
   scrim.addEventListener("click", closeCart);

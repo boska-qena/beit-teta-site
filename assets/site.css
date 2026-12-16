@@ -183,7 +183,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   transition: transform .18s ease, background .18s ease, color .18s ease, box-shadow .18s ease;
 }
 .chip:hover { transform: translateY(-2px); }
-.chip[aria-selected="true"] { background: var(--maroon); border-color: var(--maroon); color: #fff; box-shadow: var(--shadow-2); }
+.chip[aria-pressed="true"] { background: var(--maroon); border-color: var(--maroon); color: #fff; box-shadow: var(--shadow-2); }
 
 .menu-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -195,7 +195,6 @@ ul { margin: 0; padding: 0; list-style: none; }
   box-shadow: var(--shadow-1);
   transform-style: preserve-3d;
   transition: box-shadow .25s ease, transform .12s ease-out;
-  will-change: transform;
 }
 .dish:hover { box-shadow: var(--shadow-3); }
 .dish-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
