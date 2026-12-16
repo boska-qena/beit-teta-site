@@ -224,7 +224,11 @@
         });
       }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
     }
-    Array.prototype.forEach.call(document.querySelectorAll(".reveal:not(.in)"), function (el) { io.observe(el); });
+    Array.prototype.forEach.call(document.querySelectorAll(".reveal:not(.in)"), function (el) {
+      // anything already at or above the fold must not wait for the observer
+      if (el.getBoundingClientRect().top < window.innerHeight * 0.95) { el.classList.add("in"); return; }
+      io.observe(el);
+    });
   }
 
   function attachTilt(root) {
@@ -265,6 +269,11 @@
   Array.prototype.forEach.call(document.querySelectorAll(".card-feat, .about-txt, .visit-card"), function (el) {
     el.classList.add("reveal");
   });
+
+  // failsafe: never leave content invisible if an observer callback is missed
+  setTimeout(function () {
+    Array.prototype.forEach.call(document.querySelectorAll(".reveal:not(.in)"), function (el) { el.classList.add("in"); });
+  }, 2500);
 
   render();
   paintCart();
