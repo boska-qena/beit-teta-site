@@ -84,6 +84,11 @@
   ];
 
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Dish photos are wired by the exact Arabic dish name, so a real photo the
+  // restaurant supplies later always wins over anything generated.
+  var IMG = {};
+  ITEMS.forEach(function (it) { if (IMG[it.n]) it.img = IMG[it.n]; });
+
   var catLabel = {};
   CATS.forEach(function (c) { catLabel[c.id] = c.label; });
 
@@ -111,6 +116,8 @@
 
   function render() {
     var frag = document.createDocumentFragment();
+    var note = document.getElementById("imgNote");
+    if (note) note.hidden = !ITEMS.some(function (x) { return !!x.img; });
     ITEMS.forEach(function (it, i) {
       if (it.c !== active) return;
       var card = document.createElement("article");

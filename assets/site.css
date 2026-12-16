@@ -313,3 +313,5 @@ ul { margin: 0; padding: 0; list-style: none; }
   .reveal { opacity: 1; transform: none; }
   .stage { transform: rotateX(58deg) rotateZ(-18deg); }
 }
+
+.img-note{margin:.35rem 0 0;font-size:.85rem;opacity:.75}
