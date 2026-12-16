@@ -87,39 +87,119 @@
   // Dish photos are wired by the exact Arabic dish name, so a real photo the
   // restaurant supplies later always wins over anything generated.
   var IMG = {};
-  ITEMS.forEach(function (it) { if (IMG[it.n]) it.img = IMG[it.n]; });
+  ITEMS.forEach(function (it) {
+    if (IMG[it.n]) { it.img = IMG[it.n]; it.imgSource = "illustrative"; }
+  });
 
   var catLabel = {};
   CATS.forEach(function (c) { catLabel[c.id] = c.label; });
+
+  /* ---------- optional public catalog feed (staging, off by default) ----------
+     The printed menu above is the source of truth. The feed may only decorate a
+     dish that is already on it: a photo for that dish, and an "offer" flag that
+     lifts it into the العروض section. It can never add, rename, remove or reprice
+     a dish. Anything it cannot verify is ignored, and if it does not answer in
+     time the site behaves exactly as it does today. */
+  var FEED_URL = null;                 // switched on only after the contract is agreed
+  var FEED_TIMEOUT_MS = 2500;
+  var FEED_ALLOWED_HOSTS = [];         // no remote hosts approved yet
+  var offers = {};
+  var feedState = "off";               // off | loading | ok | empty | unavailable
+
+  function isSafeImageUrl(u) {
+    if (typeof u !== "string" || !/^https:\/\//i.test(u)) return false;
+    if (FEED_ALLOWED_HOSTS.length === 0) return false;
+    try {
+      return FEED_ALLOWED_HOSTS.indexOf(new URL(u).host) > -1;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function applyFeed(data) {
+    if (!data || !Array.isArray(data.items)) return 0;
+    var byName = {};
+    ITEMS.forEach(function (it) { byName[it.n] = it; });
+    var applied = 0;
+    data.items.forEach(function (row) {
+      if (!row || typeof row.name !== "string") return;
+      var it = byName[row.name];
+      if (!it) return;                       // unknown dish: ignored, never created
+      if (row.offer === true && !offers[it.n]) { offers[it.n] = true; applied += 1; }
+      if (isSafeImageUrl(row.image)) { it.img = row.image; it.imgSource = "manager"; applied += 1; }
+    });
+    return applied;
+  }
+
+  function loadFeed() {
+    if (!FEED_URL) return;
+    feedState = "loading";
+    var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, FEED_TIMEOUT_MS);
+    fetch(FEED_URL, {
+      credentials: "omit",
+      cache: "no-store",
+      signal: ctrl ? ctrl.signal : undefined
+    })
+      .then(function (r) {
+        if (!r.ok) throw new Error("http " + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        var applied = applyFeed(data);
+        feedState = applied > 0 ? "ok" : "empty";
+        buildChips();
+        if (applied > 0) render();
+      })
+      .catch(function () {
+        // Network down, timeout, bad JSON, wrong shape: keep the official menu.
+        feedState = "unavailable";
+      })
+      .then(function () { clearTimeout(timer); });
+  }
 
   /* ---------- menu render ---------- */
   var chips = document.getElementById("chips");
   var grid = document.getElementById("menuGrid");
   var active = CATS[0].id;
 
-  CATS.forEach(function (c) {
+  function makeChip(id, label) {
     var b = document.createElement("button");
     b.className = "chip";
     b.type = "button";
-    b.textContent = c.label;
-    b.dataset.cat = c.id;
-    b.setAttribute("aria-pressed", String(c.id === active));
+    b.textContent = label;
+    b.dataset.cat = id;
+    b.setAttribute("aria-pressed", String(id === active));
     b.addEventListener("click", function () {
-      active = c.id;
+      active = id;
       Array.prototype.forEach.call(chips.children, function (el) {
         el.setAttribute("aria-pressed", String(el.dataset.cat === active));
       });
       render();
     });
-    chips.appendChild(b);
-  });
+    return b;
+  }
+
+  function buildChips() {
+    var hasOffers = Object.keys(offers).length > 0;
+    chips.textContent = "";
+    if (hasOffers) chips.appendChild(makeChip("offers", "العروض"));
+    CATS.forEach(function (c) { chips.appendChild(makeChip(c.id, c.label)); });
+    if (hasOffers && active !== "offers" && !CATS.some(function (c) { return c.id === active; })) {
+      active = "offers";
+    }
+  }
+
+  buildChips();
+
+  loadFeed();
 
   function render() {
     var frag = document.createDocumentFragment();
     var note = document.getElementById("imgNote");
-    if (note) note.hidden = !ITEMS.some(function (x) { return !!x.img; });
+    if (note) note.hidden = !ITEMS.some(function (x) { return x.imgSource === "illustrative"; });
     ITEMS.forEach(function (it, i) {
-      if (it.c !== active) return;
+      if (active === "offers" ? !offers[it.n] : it.c !== active) return;
       var card = document.createElement("article");
       card.className = "dish tilt reveal";
       card.innerHTML =
@@ -129,7 +209,8 @@
         '<button class="add" type="button">أضف للسلة</button>';
       card.querySelector("h3").textContent = it.n;
       card.querySelector(".price").textContent = it.p + " ج.م";
-      card.querySelector(".cat").textContent = catLabel[it.c];
+      card.querySelector(".cat").textContent =
+        (offers[it.n] ? "عرض · " : "") + catLabel[it.c];
       if (it.img) {
         var t = card.querySelector(".thumb");
         var img = document.createElement("img");
