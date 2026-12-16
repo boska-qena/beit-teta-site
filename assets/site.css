@@ -105,7 +105,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 
 /* ---------- hero 3D scene ---------- */
 .hero-3d {
-  position: absolute; inset-inline-start: 0; top: 0; width: 46%; height: 100%;
+  position: absolute; inset-inline-end: 0; top: 0; width: 46%; height: 100%;
   display: grid; place-items: center; z-index: 1; pointer-events: none;
   perspective: 900px;
 }
