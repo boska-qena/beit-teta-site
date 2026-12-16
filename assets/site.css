@@ -275,10 +275,10 @@ ul { margin: 0; padding: 0; list-style: none; }
   box-shadow: var(--shadow-3);
   transform: translateX(-100%);
   transition: transform .32s cubic-bezier(.22,.8,.3,1);
+  visibility: hidden;
   display: flex; flex-direction: column;
 }
-[dir="rtl"] .drawer { transform: translateX(100%); }
-.drawer.open { transform: translateX(0); }
+.drawer.open { transform: translateX(0); visibility: visible; }
 .drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-bottom: 1px solid var(--line); }
 .drawer-head h2 { font-size: 18px; color: var(--maroon); }
 .x { border: 0; background: transparent; font-size: 18px; cursor: pointer; color: var(--ink-soft); }
