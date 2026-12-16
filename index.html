@@ -1,98 +1,181 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/jpeg" href="brand/teta-logo.svg" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>بيت تيتا قنا | BEIT TETA — المنيو</title>
+    <meta name="description" content="منيو بيت تيتا قنا (BEIT TETA): مناقيش وصاج وشاورما وبيتزا على الطريقة اللبنانية. الأسعار كما هي في المنيو الرسمي." />
+    <meta name="theme-color" content="#f6efe0" />
+    <link rel="icon" href="brand/teta-logo.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="brand/teta-logo.svg" />
-    <title>بيت تيتا قنا | BEIT TETA — نسخة تجريبية</title>
-    <meta
-      name="description"
-      content="نسخة تجريبية غير رسمية لموقع بيت تيتا قنا (BEIT TETA): منيو المناقيش والبيتزا على الطريقة اللبنانية. الطلبات على الموقع تجريبية ومش بتوصل للمطعم."
-    />
-
-    <!-- Open Graph / WhatsApp & Facebook Preview -->
-    <meta property="og:type" content="restaurant" />
-    <meta property="og:locale" content="ar_EG" />
-    <meta property="og:locale:alternate" content="en_US" />
-    <meta property="og:site_name" content="Beit Teta" />
-    <meta property="og:title" content="بيت تيتا قنا | BEIT TETA — نسخة تجريبية" />
-    <meta
-      property="og:description"
-      content="مناقيش وبيتزا على الطريقة اللبنانية في قنا. نسخة تجريبية غير رسمية لعرض المنيو وطريقة الطلب."
-    />
-    <meta property="og:image" content="/src/assets/images/hero_moods_feast_1797279371724.jpg" />
-
-    <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="بيت تيتا قنا | BEIT TETA — نسخة تجريبية" />
-    <meta
-      name="twitter:description"
-      content="نسخة تجريبية غير رسمية لموقع بيت تيتا قنا — منيو وطلب تجريبي."
-    />
-
-    <!-- Google Fonts: Cairo (Body) & Changa (Bold Display Headings) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Changa:wght@600;700;800&display=swap"
-      rel="stylesheet"
-    />
-
-    <!-- Restaurant Schema.org Structured Data (JSON-LD) -->
+    <link rel="stylesheet" href="assets/site.css" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "Restaurant",
-        "name": "Beit Teta (unofficial demo)",
-        "alternateName": "بيت تيتا قنا — نسخة تجريبية غير رسمية",
-        "description": "مطعم مناقيش وبيتزا على الطريقة اللبنانية في قنا. الموقع ده نسخة تجريبية غير رسمية.",
+        "name": "Beit Teta",
+        "alternateName": "بيت تيتا قنا",
         "servesCuisine": ["Lebanese", "Manakish", "Pizza"],
         "priceRange": "$$",
         "telephone": "+201034044969",
         "address": {
           "@type": "PostalAddress",
-          "streetAddress": "Hawd Ashara, Qena (حوض عشرة)",
-          "addressLocality": "Qena",
-          "addressRegion": "Qena Governorate",
+          "streetAddress": "حوض عشرة",
+          "addressLocality": "قنا",
+          "addressRegion": "قنا",
           "addressCountry": "EG"
         },
-        "geo": {
-          "@type": "GeoCoordinates",
-          "latitude": 26.1616,
-          "longitude": 32.7267
-        },
-        "aggregateRating": {
-          "@type": "AggregateRating",
-          "ratingValue": "5.0",
-          "reviewCount": "26"
-        },
-        "openingHoursSpecification": [
-          {
-            "@type": "OpeningHoursSpecification",
-            "dayOfWeek": [
-              "Saturday",
-              "Sunday",
-              "Monday",
-              "Tuesday",
-              "Wednesday"
-            ],
-            "opens": "08:00",
-            "closes": "03:00"
-          },
-          {
-            "@type": "OpeningHoursSpecification",
-            "dayOfWeek": ["Thursday", "Friday"],
-            "opens": "08:00",
-            "closes": "03:00"
-          }
-        ]
+        "geo": { "@type": "GeoCoordinates", "latitude": 26.1616, "longitude": 32.7267 },
+        "aggregateRating": { "@type": "AggregateRating", "ratingValue": "5.0", "reviewCount": "26" },
+        "openingHours": "Sa-Su,Mo,Tu,We,Th,Fr 08:00-03:00"
       }
     </script>
-    <script type="module" crossorigin src="/beit-teta-site/assets/index-CE1hWQHX.js"></script>
-    <link rel="stylesheet" crossorigin href="/beit-teta-site/assets/index-IcdyV5E_.css">
   </head>
-  <body class="bg-[#FBF1E2] text-[#241A15] antialiased selection:bg-[#2A7FA8] selection:text-white">
-    <div id="root"></div>
+  <body>
+    <a class="skip" href="#menu">تخطَّ إلى المنيو</a>
+
+    <header class="topbar" id="topbar">
+      <div class="wrap topbar-in">
+        <a class="brand" href="#top" aria-label="بيت تيتا">
+          <img src="brand/teta-logo.svg" alt="" width="44" height="44" />
+          <span class="brand-txt">
+            <strong>بيت تيتا</strong>
+            <small>BEIT TETA</small>
+          </span>
+        </a>
+        <nav class="nav" aria-label="أقسام">
+          <a href="#menu">المنيو</a>
+          <a href="#about">عن بيت تيتا</a>
+          <a href="#visit">زيارتنا</a>
+        </nav>
+        <button class="cart-btn" id="cartBtn" type="button" aria-label="السلة">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h15l-1.6 9H7.4L6 6Zm0 0-.8-3H2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/></svg>
+          <span id="cartCount">0</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero" id="hero">
+        <div class="hero-3d" aria-hidden="true">
+          <div class="stage" id="stage">
+            <div class="disc">
+              <span class="ring"></span>
+              <span class="topping t1"></span>
+              <span class="topping t2"></span>
+              <span class="topping t3"></span>
+              <span class="topping t4"></span>
+              <span class="topping t5"></span>
+            </div>
+            <span class="float f1"></span>
+            <span class="float f2"></span>
+            <span class="float f3"></span>
+            <span class="float f4"></span>
+          </div>
+        </div>
+        <div class="wrap hero-in">
+          <p class="eyebrow">مناقيش على الطريقة اللبنانية · قنا</p>
+          <h1>بيت تيتا<span>طعم البيت، بشكل جديد</span></h1>
+          <p class="lede">منقوشة تتلفّ حوالين إيدك، صاج على النار، وبيتزا بعجينة تيتا. المنيو الكامل بأسعاره زي ما هي بالحرف.</p>
+          <div class="hero-cta">
+            <a class="btn btn-solid" href="#menu">شوف المنيو</a>
+            <a class="btn btn-ghost" href="tel:+201034044969">اتصل بالمطعم</a>
+          </div>
+          <ul class="hero-facts">
+            <li><strong>5.0</strong><span>تقييم جوجل · 26 مراجعة</span></li>
+            <li><strong>8 ص – 3 ص</strong><span>مفتوح كل يوم</span></li>
+            <li><strong>حوض عشرة</strong><span>قنا</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="strip" aria-label="مميزات">
+        <div class="wrap strip-in">
+          <article class="tilt card-feat">
+            <span class="ico">🔥</span>
+            <h2>على النار</h2>
+            <p>صاج ومناقيش تتعمل طلب طلب.</p>
+          </article>
+          <article class="tilt card-feat">
+            <span class="ico">🧺</span>
+            <h2>مكوّنات طازة</h2>
+            <p>جبنة، لبنة، وزعتر بلدي.</p>
+          </article>
+          <article class="tilt card-feat">
+            <span class="ico">🛵</span>
+            <h2>توصيل</h2>
+            <p>داخل قنا، والتليفون 010 34044969.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="menu-sec" id="menu">
+        <div class="wrap">
+          <header class="sec-head">
+            <h2>المنيو</h2>
+            <p>كل صنف واسمه وسعره زي المنيو الرسمي.</p>
+          </header>
+          <div class="chips" id="chips" role="tablist" aria-label="أقسام المنيو"></div>
+          <div class="menu-grid" id="menuGrid" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="about" id="about">
+        <div class="wrap about-in">
+          <div class="about-3d" aria-hidden="true">
+            <div class="layer l1"></div>
+            <div class="layer l2"></div>
+            <div class="layer l3"></div>
+          </div>
+          <div class="about-txt">
+            <h2>حكاية تيتا</h2>
+            <p>عجينة تتخمر على مهلها، جبنة تسيح على الصاج، وزعتر يفتح النفس. بيت تيتا في قنا جاب الطريقة اللبنانية لحد باب البيت.</p>
+            <ul class="ticks">
+              <li>منقوشة تتلفّ في إيدك</li>
+              <li>ميني بايتس للعزومات الصغيرة</li>
+              <li>حلا تيتا بالنوتيلا والمالدينس</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="visit" id="visit">
+        <div class="wrap visit-in">
+          <div class="visit-card tilt">
+            <h2>زيارتنا</h2>
+            <p class="addr">حوض عشرة، قسم قنا</p>
+            <p class="hours">كل يوم: 8:00 صباحاً – 3:00 بعد منتصف الليل</p>
+            <div class="visit-cta">
+              <a class="btn btn-solid" href="tel:+201034044969">010 34044969</a>
+              <a class="btn btn-ghost" href="https://www.google.com/maps/search/?api=1&query=%D8%A8%D9%8A%D8%AA+%D8%AA%D9%8A%D8%AA%D8%A7+%D9%82%D9%86%D8%A7" target="_blank" rel="noopener">الخريطة</a>
+            </div>
+          </div>
+          <p class="demo-note">نسخة عرض: الطلب بيتسجّل على الجهاز بس ومش بيوصل للمطعم. للطلب اتصل على الرقم.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot-in">
+        <span>© <span id="year"></span> بيت تيتا · BEIT TETA — قنا</span>
+        <span>الأسعار بالجنيه المصري</span>
+      </div>
+    </footer>
+
+    <aside class="drawer" id="drawer" aria-hidden="true" aria-label="السلة">
+      <div class="drawer-head">
+        <h2>السلة</h2>
+        <button class="x" id="closeCart" type="button" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="drawer-body" id="cartItems"></div>
+      <div class="drawer-foot">
+        <p class="total">الإجمالي: <strong id="cartTotal">0</strong> ج.م</p>
+        <p class="demo-note">نسخة عرض — الطلب مش بيوصل للمطعم.</p>
+        <a class="btn btn-solid" href="tel:+201034044969">اتصل للطلب</a>
+      </div>
+    </aside>
+    <div class="scrim" id="scrim" hidden></div>
+
+    <script src="assets/site.js" defer></script>
   </body>
 </html>
