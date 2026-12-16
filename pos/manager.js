@@ -2,12 +2,12 @@
 (function () {
   "use strict";
   var T = Teta, h = T.h, $ = T.$;
-  var PIN_KEY = "teta_manager_pin";
+  var TOK_KEY = "teta_manager_tok";
   var menu = null, tab = "items", editing = null, orders = null, busy = false;
   var TABS = [["items", "الأصناف"], ["cats", "الأقسام"], ["settings", "الإعدادات"], ["orders", "الطلبات"], ["backup", "نسخ احتياطي"]];
   var HOT = /شاي|قهوة|كرك|زردة|نسكافيه|كابتشينو|لاتيه|اسبريسو/;
 
-  function pin() { return T.getPin(PIN_KEY); }
+  function tok() { return T.getTok(TOK_KEY); }
   function setSync(t, bad) { var s = $("sync"); s.textContent = t; s.className = "pill" + (bad ? " bad" : ""); }
 
   /* ---------- gate ---------- */
@@ -21,16 +21,24 @@
   function boot() {
     T.call("status").then(function (st) {
       if (!st.setup) { showGate(true); setSync("جديد"); return; }
-      if (pin()) return enter(pin()); showGate(false); setSync("غير مسجّل", true);
+      if (tok()) return resume(); showGate(false); setSync("غير مسجّل", true);
     }).catch(function (e) { showGate(false, T.errText(e)); setSync("مفيش اتصال", true); });
   }
-  function enter(p) {
-    return T.call("auth", { pin: p }).then(function (r) {
-      if (r.role !== "manager") { T.clearPin(PIN_KEY); throw "forbidden"; }
-      T.setPin(PIN_KEY, p, false); return T.call("menu");
-    }).then(function (d) {
+  function toApp() {
+    return T.call("menu").then(function (d) {
       menu = d.menu; $("gate").hidden = true; $("app").hidden = false; $("logout").hidden = false; setSync("متصل"); buildTabs(); render();
-    }).catch(function (e) { T.clearPin(PIN_KEY); showGate(false, e === "forbidden" ? "ده رقم الكاشير. محتاج رقم المدير." : T.errText(e)); setSync("غير مسجّل", true); });
+    });
+  }
+  function resume() {
+    return T.call("auth", { token: tok() }).then(function (r) {
+      if (r.role !== "manager") throw "forbidden"; return toApp();
+    }).catch(function (e) { T.clearTok(TOK_KEY); showGate(false, e === "bad_token" ? "الجلسة انتهت. ادخل بالرقم السري." : T.errText(e)); setSync("غير مسجّل", true); });
+  }
+  function enter(p) {
+    return T.call("login", { pin: p }).then(function (r) {
+      if (r.role !== "manager") { T.call("logout", { token: r.token }).catch(function () {}); throw "forbidden"; }
+      T.setTok(TOK_KEY, r.token); return toApp();
+    }).catch(function (e) { showGate(false, e === "forbidden" ? "ده رقم الكاشير. محتاج رقم المدير." : T.errText(e)); setSync("غير مسجّل", true); });
   }
   $("gateForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
@@ -41,7 +49,7 @@
     } else enter(p);
     $("gpin").value = ""; $("gpin2").value = ""; $("gcode").value = "";
   });
-  $("logout").addEventListener("click", function () { T.clearPin(PIN_KEY); location.reload(); });
+  $("logout").addEventListener("click", function () { var t = tok(); T.clearTok(TOK_KEY); T.call("logout", { token: t }).then(function () { location.reload(); }, function () { location.reload(); }); });
 
   /* ---------- plumbing ---------- */
   function commit(mutator, okMsg) {
@@ -49,12 +57,12 @@
     busy = true;
     var m = JSON.parse(JSON.stringify(menu));
     try { mutator(m); } catch (e) { busy = false; T.toast(String(e && e.message || e), true); return Promise.resolve(false); }
-    return T.call("saveMenu", { pin: pin(), menu: m, baseRev: menu.rev }).then(function (d) {
+    return T.call("saveMenu", { token: tok(), menu: m, baseRev: menu.rev }).then(function (d) {
       menu = d.menu; T.cacheMenu(menu); busy = false; if (okMsg) T.toast(okMsg); render(); return true;
     }).catch(function (e) {
       busy = false; T.toast(T.errText(e), true);
       if (e === "conflict") T.call("menu").then(function (d) { menu = d.menu; render(); });
-      if (e === "bad_pin") location.reload();
+      if (e === "bad_token") { T.clearTok(TOK_KEY); location.reload(); }
       return false;
     });
   }
@@ -188,13 +196,17 @@
     pins.appendChild(h("button", { class: "btn mt", type: "button", text: "حفظ رقم الكاشير", onclick: function () { setPin("cashier", $("pCash").value, "pCash"); } }));
     pins.appendChild(h("label", { for: "pMgr", text: "رقم سري جديد للمدير" })); pins.appendChild(h("input", { id: "pMgr", type: "password", autocomplete: "new-password", maxlength: "32" }));
     pins.appendChild(h("button", { class: "btn alt mt", type: "button", text: "تغيير رقم المدير", onclick: function () { setPin("manager", $("pMgr").value, "pMgr"); } }));
+    pins.appendChild(h("button", { class: "btn danger mt", type: "button", text: "خروج كل الأجهزة (إلغاء كل الجلسات)", onclick: function () {
+      if (!confirm("كل الأجهزة (الكاشير وإنت) هتتفصل وتحتاج تدخل تاني. تكمّل؟")) return;
+      T.call("revokeAll", { token: tok() }).then(function () { T.clearTok(TOK_KEY); location.reload(); }).catch(function (e) { T.toast(T.errText(e), true); });
+    } }));
     box.appendChild(pins);
   }
   function setPin(which, v, fieldId) {
-    if (v.length < 4) { T.toast("الرقم من ٤ حروف على الأقل", true); return; }
-    T.call("setPin", { pin: pin(), which: which, newPin: v }).then(function () {
+    if (v.length < 6) { T.toast("الرقم من ٦ حروف على الأقل", true); return; }
+    T.call("setPin", { token: tok(), which: which, newPin: v }).then(function () {
       $(fieldId).value = ""; T.toast("اتحفظ");
-      if (which === "manager") T.setPin(PIN_KEY, v, false);
+      if (which === "manager") { T.clearTok(TOK_KEY); setTimeout(function () { location.reload(); }, 1200); }
     }).catch(function (e) { T.toast(T.errText(e), true); });
   }
 
@@ -208,7 +220,7 @@
   }
   function loadOrders() {
     var b = $("ordBody"); if (b) { T.clear(b); b.appendChild(h("p", { class: "note", text: "بنحمّل..." })); }
-    T.call("listOrders", { pin: pin() }).then(function (d) { orders = d.orders; drawOrders(); }).catch(function (e) { if (b) { T.clear(b); b.appendChild(h("p", { class: "err", text: T.errText(e) })); } });
+    T.call("listOrders", { token: tok() }).then(function (d) { orders = d.orders; drawOrders(); }).catch(function (e) { if (b) { T.clear(b); b.appendChild(h("p", { class: "err", text: T.errText(e) })); } });
   }
   function drawOrders() {
     var b = $("ordBody"); if (!b) return; T.clear(b);
@@ -223,7 +235,7 @@
         h("div", { text: "أصناف " + T.money(o.subtotal) + (o.mode === "delivery" ? " + توصيل " + T.km(o.km) + " = " + T.money(o.fee) : "") + " ← " + T.money(o.total) }),
         o.note ? h("div", { class: "note", text: "ملاحظة: " + o.note }) : null,
         h("button", { class: "sm danger mt", type: "button", text: "حذف الطلب", onclick: function () {
-          if (confirm("حذف الطلب #" + o.no + " نهائياً؟")) T.call("deleteOrder", { pin: pin(), uid: o.uid }).then(function () { orders = orders.filter(function (x) { return x.uid !== o.uid; }); drawOrders(); }).catch(function (e) { T.toast(T.errText(e), true); });
+          if (confirm("حذف الطلب #" + o.no + " نهائياً؟")) T.call("deleteOrder", { token: tok(), uid: o.uid }).then(function () { orders = orders.filter(function (x) { return x.uid !== o.uid; }); drawOrders(); }).catch(function (e) { T.toast(T.errText(e), true); });
         } })
       ]);
       b.appendChild(h("details", { class: "ord" }, [h("summary", null, [h("b", { text: "#" + o.no }), h("span", { text: T.money(o.total) }), h("span", { class: "tag", text: o.mode === "delivery" ? "توصيل" : "استلام" }), h("span", { class: "note", text: T.dateTime(o.time) })]), det]));

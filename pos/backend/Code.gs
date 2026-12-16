@@ -2,7 +2,7 @@
    Storage: sheet "config" A1 = menu JSON, sheet "orders" = one row per order.
    PIN hashes live in Script Properties, never in the sheet or the client. */
 var SHEET_ID = "1Lz0wtCwiwKWI28PmsQloigdcQi8PrackT3F4_pETm9s"; /* the "Beit Teta POS" sheet. An ID is not a secret; access is controlled by Google sharing. */
-var ORDER_HEAD = ["uid","no","time","mode","name","phone","address","km","fee","subtotal","total","lines","note","lat","lon"];
+var ORDER_HEAD = ["uid","no","time","mode","name","phone","address","km","fee","subtotal","total","lines","note","lat","lon","src"];
 var HOT_RE = /شاي|قهوة|كرك|زردة|نسكافيه|كابتشينو|لاتيه|اسبريسو/;
 
 function doGet() { return out_({ ok: true, service: "teta-pos" }); }
@@ -31,12 +31,15 @@ function route_(r) {
   if (a === "status") return { setup: !!prop_("MGR") };
   if (a === "setup") return setup_(r);
   if (a === "menu") return { menu: loadMenu_() };
-  if (a === "auth") { return { role: auth_(r.pin, "cashier") }; }
-  if (a === "createOrder") { auth_(r.pin, "cashier"); return { order: createOrder_(r.order) }; }
-  if (a === "listOrders") { var role = auth_(r.pin, "cashier"); return { orders: listOrders_(role === "manager" ? 500 : 40) }; }
-  if (a === "saveMenu") { auth_(r.pin, "manager"); return { menu: saveMenu_(r.menu, r.baseRev) }; }
-  if (a === "deleteOrder") { auth_(r.pin, "manager"); return { deleted: deleteOrder_(r.uid) }; }
-  if (a === "setPin") { auth_(r.pin, "manager"); return setPin_(r.which, r.newPin); }
+  if (a === "login") return login_(r.pin);
+  if (a === "logout") { dropSession_(r.token); return { ok: true }; }
+  if (a === "auth") { return { role: auth_(r.token, "cashier") }; }
+  if (a === "createOrder") { auth_(r.token, "cashier"); return { order: createOrder_(r.order) }; }
+  if (a === "listOrders") { var role = auth_(r.token, "cashier"); return { orders: listOrders_(role === "manager" ? 500 : 40) }; }
+  if (a === "saveMenu") { auth_(r.token, "manager"); return { menu: saveMenu_(r.menu, r.baseRev) }; }
+  if (a === "deleteOrder") { auth_(r.token, "manager"); return { deleted: deleteOrder_(r.uid) }; }
+  if (a === "setPin") { auth_(r.token, "manager"); return setPin_(r.which, r.newPin); }
+  if (a === "revokeAll") { auth_(r.token, "manager"); setProp_("SESS", "{}"); return { ok: true }; }
   throw "unknown_action";
 }
 
@@ -59,7 +62,7 @@ function hash_(salt, pin) {
 }
 function storePin_(key, pin) {
   pin = String(pin == null ? "" : pin);
-  if (pin.length < 4 || pin.length > 32) throw "bad_pin_length";
+  if (pin.length < 6 || pin.length > 32) throw "bad_pin_length";
   var salt = Utilities.getUuid();
   setProp_(key, salt + "$" + hash_(salt, pin));
 }
@@ -68,8 +71,9 @@ function checkPin_(key, pin) {
   var p = v.split("$");
   return hash_(p[0], String(pin == null ? "" : pin)) === p[1];
 }
-/* Brute-force brake: 5 wrong PINs => 60 s lockout (global, shared by all callers). */
-function auth_(pin, need) {
+/* PIN check, used ONLY by login. Brute-force brake: 5 wrong PINs => 60 s lockout of NEW logins (global: Apps Script
+   gives no client identity). Sessions that already exist are not affected by the lockout. */
+function pinAuth_(pin) {
   if (!prop_("MGR")) throw "not_setup";
   var f = JSON.parse(prop_("FAIL") || '{"n":0,"until":0}');
   if (f.until > Date.now()) throw "locked";
@@ -80,8 +84,37 @@ function auth_(pin, need) {
     throw "bad_pin";
   }
   if (f.n) setProp_("FAIL", '{"n":0,"until":0}');
-  if (need === "manager" && role !== "manager") throw "forbidden";
   return role;
+}
+/* Sessions: random 256-bit token returned once; only its hash is stored. 8 h lifetime, revocable (logout / revokeAll /
+   changing the manager PIN). Token checks never touch the PIN lockout. */
+var SESSION_MS = 8 * 60 * 60 * 1000;
+function sessions_() {
+  var s = {}; try { s = JSON.parse(prop_("SESS") || "{}"); } catch (e) {}
+  var now = Date.now(), keep = {};
+  Object.keys(s).forEach(function (k) { if (s[k].e > now) keep[k] = s[k]; });
+  return keep;
+}
+function login_(pin) {
+  var role = pinAuth_(pin);
+  var token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, "");
+  var s = sessions_(), ks = Object.keys(s);
+  if (ks.length >= 40) { ks.sort(function (a, b) { return s[a].e - s[b].e; }); delete s[ks[0]]; }
+  s[hash_("sess", token)] = { r: role, e: Date.now() + SESSION_MS };
+  setProp_("SESS", JSON.stringify(s));
+  return { token: token, role: role, expiresInMin: SESSION_MS / 60000 };
+}
+function dropSession_(token) {
+  var s = sessions_(); delete s[hash_("sess", String(token || ""))]; setProp_("SESS", JSON.stringify(s));
+}
+function auth_(token, need) {
+  if (!prop_("MGR")) throw "not_setup";
+  var t = String(token || "");
+  if (t.length < 32 || t.length > 100) throw "bad_token";
+  var e = sessions_()[hash_("sess", t)];
+  if (!e) throw "bad_token";
+  if (need === "manager" && e.r !== "manager") throw "forbidden";
+  return e.r;
 }
 /* First-time setup is NOT open to visitors. The owner (signed in to the restaurant's Google account) runs armSetup()
    in the Apps Script editor. It prints a one-time code (valid 60 minutes, single use) in the editor's execution log,
@@ -118,10 +151,11 @@ function setup_(r) {
   return { menu: m };
 }
 function setPin_(which, pin) {
-  if (which === "manager") storePin_("MGR", pin);
+  if (which === "manager") { storePin_("MGR", pin); setProp_("SESS", "{}"); }
   else if (which === "cashier") {
     if (checkPin_("MGR", pin)) throw "same_as_manager";
     storePin_("CSH", pin);
+    var ss0 = sessions_(); Object.keys(ss0).forEach(function (k) { if (ss0[k].r === "cashier") delete ss0[k]; }); setProp_("SESS", JSON.stringify(ss0)); /* old cashier sessions end when the PIN changes */
   } else throw "bad_which";
   return { ok: true };
 }
@@ -211,6 +245,11 @@ function createOrder_(o) {
     }
     fee = Math.round(km * menu.settings.rate);
   }
+  var src = String(o.src || "");
+  if (mode === "delivery") {
+    if (lat !== "") { if (src !== "gps" && src !== "pasted") throw "bad_src"; }
+    else if (src !== "manual" && src !== "saved") throw "bad_src";
+  } else src = "";
   var address = str_(o.address, 200);
   if (mode === "delivery" && !address && lat === "") throw "need_address";
   var phone = str_(o.phone, 20);
@@ -218,14 +257,14 @@ function createOrder_(o) {
   var seq = Number(prop_("SEQ") || 0) + 1; setProp_("SEQ", String(seq));
   var sub = cents / 100, total = sub + fee, now = new Date();
   var row = [uid, seq, now.toISOString(), mode, cell_(str_(o.name, 60)), cell_(phone), cell_(address), km, fee, sub, total,
-             JSON.stringify(lines), cell_(str_(o.note, 200)), lat, lon];
+             JSON.stringify(lines), cell_(str_(o.note, 200)), lat, lon, src];
   s.appendRow(row);
   return rowToOrder_(row);
 }
 function rowToOrder_(r) {
   var lines = []; try { lines = JSON.parse(r[11]); } catch (x) {}
   return { uid: r[0], no: r[1], time: r[2], mode: r[3], name: r[4], phone: r[5], address: r[6], km: r[7], fee: r[8],
-           subtotal: r[9], total: r[10], lines: lines, note: r[12], lat: r[13], lon: r[14] };
+           subtotal: r[9], total: r[10], lines: lines, note: r[12], lat: r[13], lon: r[14], src: r[15] };
 }
 function listOrders_(max) {
   var s = sheet_("orders"), last = s.getLastRow();

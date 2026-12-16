@@ -54,9 +54,9 @@
   };
 
   var ERR = {
-    bad_pin: "الرقم السري غلط", locked: "محاولات كتير غلط. استنى دقيقة وحاول تاني", forbidden: "الصلاحية دي للمدير بس",
+    bad_pin: "الرقم السري غلط", bad_token: "الجلسة انتهت. ادخل بالرقم السري تاني", bad_src: "مصدر المسافة غير صالح", locked: "محاولات كتير غلط. استنى دقيقة وحاول تاني", forbidden: "الصلاحية دي للمدير بس",
     not_setup: "النظام لسه متجهزش. المدير لازم يجهزه أول مرة", already_setup: "النظام متجهز قبل كده",
-    conflict: "حد تاني عدّل المنيو قبلك. اتحدّث، راجع وكرر العملية", bad_pin_length: "الرقم السري من ٤ لـ ٣٢ حرف",
+    conflict: "حد تاني عدّل المنيو قبلك. اتحدّث، راجع وكرر العملية", bad_pin_length: "الرقم السري من ٦ لـ ٣٢ حرف",
     same_as_manager: "رقم الكاشير لازم يختلف عن رقم المدير", unknown_item: "في صنف في الطلب اتشال أو اتخفى. حدّث المنيو",
     bad_qty: "كمية غلط", empty_cart: "السلة فاضية", need_address: "اكتب العنوان أو حدد الموقع", bad_phone: "رقم التليفون غلط",
     bad_number: "رقم غير صالح", bad_menu: "بيانات المنيو غير صالحة", no_categories: "لازم يفضل قسم واحد على الأقل",
@@ -80,12 +80,28 @@
   T.cacheMenu = function (m) { try { localStorage.setItem(CACHE_KEY, JSON.stringify(m)); } catch (e) {} };
   T.cachedMenu = function () { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch (e) { return null; } };
 
-  /* PIN kept in sessionStorage; localStorage only if the user ticks "remember". */
-  T.getPin = function (k) { try { return sessionStorage.getItem(k) || localStorage.getItem(k) || ""; } catch (e) { return ""; } };
-  T.setPin = function (k, v, remember) {
-    try { sessionStorage.setItem(k, v); if (remember) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {}
+  /* Session token (not the PIN) kept in sessionStorage only: gone when the tab closes, expires on the server after 8 h,
+     revocable. The PIN itself is never stored. */
+  T.getTok = function (k) { try { return sessionStorage.getItem(k) || ""; } catch (e) { return ""; } };
+  T.setTok = function (k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} };
+  T.clearTok = function (k) { try { sessionStorage.removeItem(k); } catch (e) {} };
+
+  /* Pull a lat/lon out of what a customer sends: "26.15,32.71", or a full Google Maps link (q=, ll=, @lat,lon, !3d!4d). */
+  T.parseLocation = function (text) {
+    var t = String(text || "").trim()
+      .replace(/[\u0660-\u0669]/g, function (d) { return d.charCodeAt(0) - 0x660; })
+      .replace(/[\u066b]/g, ".").replace(/\u060c/g, ",");
+    if (!t) return { error: "empty" };
+    if (/^https?:\/\/(maps\.app\.goo\.gl|goo\.gl|g\.co)\b/i.test(t)) return { error: "short" };
+    var m = t.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/) ||
+      t.match(/@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/) ||
+      t.match(/[?&](?:q|ll|query|destination|center)=(-?\d+(?:\.\d+)?)(?:,|%2C)\s*(-?\d+(?:\.\d+)?)/i) ||
+      t.match(/^\s*(-?\d{1,3}(?:\.\d+)?)\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/);
+    if (!m) return { error: "nomatch" };
+    var lat = parseFloat(m[1]), lon = parseFloat(m[2]);
+    if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return { error: "range" };
+    return { lat: lat, lon: lon };
   };
-  T.clearPin = function (k) { try { sessionStorage.removeItem(k); localStorage.removeItem(k); } catch (e) {} };
 
   T.toast = function (msg, bad) {
     var el = T.$("toast"); if (!el) return;

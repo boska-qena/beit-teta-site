@@ -2,9 +2,10 @@
 (function () {
   "use strict";
   var T = Teta, h = T.h, $ = T.$;
-  var PIN_KEY = "teta_cashier_pin", PEND_KEY = "teta_pending_orders_v1";
+  var TOK_KEY = "teta_cashier_tok", PEND_KEY = "teta_pending_orders_v1";
   var menu = null, cart = {}, cat = "", query = "", mode = "delivery";
   var geo = null, kmSource = "", lastOrder = null, pollTimer = null;
+  var SRC_TXT = { gps: "GPS الموبايل ده", pasted: "موقع العميل اللي اتلصق", manual: "مسافة مكتوبة يدوي", saved: "عنوان محفوظ" };
 
   /* ---------- pending (unsent) orders survive offline / reload ---------- */
   function pending() { try { return JSON.parse(localStorage.getItem(PEND_KEY) || "[]"); } catch (e) { return []; } }
@@ -17,8 +18,7 @@
     setSync("...");
     T.call("status").then(function (st) {
       if (!st.setup) { showLogin("النظام لسه متجهزش. المدير لازم يفتح صفحة المدير ويجهزه أول مرة."); $("loginForm").hidden = true; return; }
-      var pin = T.getPin(PIN_KEY);
-      if (pin) return tryLogin(pin, true); else showLogin("");
+      if (T.getTok(TOK_KEY)) return resume(); else showLogin("");
     }).catch(function (e) {
       var c = T.cachedMenu();
       if (c) { menu = c; showLogin("مفيش اتصال بالسيرفر (" + T.errText(e) + "). تقدر تتصفح آخر منيو محفوظ بس مش هتقدر تحفظ طلبات.", true); }
@@ -27,20 +27,27 @@
   }
   function showLogin(msg) { $("login").hidden = false; $("app").hidden = true; $("bar").hidden = true; $("loginMsg").textContent = msg || ""; setSync("غير متصل", true); }
 
-  function tryLogin(pin, silent) {
-    return T.call("auth", { pin: pin }).then(function () {
-      T.setPin(PIN_KEY, pin, $("remember").checked || !!localStorage.getItem(PIN_KEY));
-      return T.call("menu");
-    }).then(function (d) {
+  function enterApp() {
+    return T.call("menu").then(function (d) {
       menu = d.menu; T.cacheMenu(menu);
-      $("login").hidden = true; $("app").hidden = false; $("bar").hidden = false; $("ordersBtn").hidden = false;
+      $("login").hidden = true; $("app").hidden = false; $("bar").hidden = false; $("ordersBtn").hidden = false; $("logoutBtn").hidden = false;
       setSync("متصل"); buildChips(); renderList(); renderBar(); flushPending(); startPoll();
-    }).catch(function (e) {
-      if (e === "bad_pin" || e === "locked") T.clearPin(PIN_KEY);
-      showLogin(T.errText(e));
     });
   }
-  $("loginForm").addEventListener("submit", function (ev) { ev.preventDefault(); tryLogin($("pin").value.trim(), false); $("pin").value = ""; });
+  function resume() {
+    return T.call("auth", { token: T.getTok(TOK_KEY) }).then(enterApp).catch(function (e) {
+      if (e === "bad_token") { T.clearTok(TOK_KEY); showLogin("الجلسة انتهت. ادخل بالرقم السري."); } else showLogin(T.errText(e));
+    });
+  }
+  function tryLogin(pin) {
+    return T.call("login", { pin: pin }).then(function (d) { T.setTok(TOK_KEY, d.token); return enterApp(); })
+      .catch(function (e) { showLogin(T.errText(e)); });
+  }
+  $("logoutBtn").addEventListener("click", function () {
+    var t = T.getTok(TOK_KEY); T.clearTok(TOK_KEY);
+    T.call("logout", { token: t }).then(function () { location.reload(); }, function () { location.reload(); });
+  });
+  $("loginForm").addEventListener("submit", function (ev) { ev.preventDefault(); tryLogin($("pin").value.trim()); $("pin").value = ""; });
 
   /* Menu refresh every 20 s while the tab is visible, so manager edits show up. Never touches the open checkout. */
   function startPoll() {
@@ -135,9 +142,7 @@
       }
     }
     tt.appendChild(h("tr", { class: "total" }, [h("td", { text: "الإجمالي" }), h("td", { text: T.money(sub + fee) })]));
-    $("kmSrc").textContent = kmSource === "gps" ? "المسافة بخط مستقيم من المحل لموقع العميل (مش مسافة الطريق الفعلية). تقدر تعدلها."
-      : kmSource === "saved" ? "المسافة من العنوان المحفوظ."
-      : kmSource === "manual" ? "مسافة مكتوبة يدوي." : "";
+    $("kmSrc").textContent = kmSource ? "طريقة القياس: " + SRC_TXT[kmSource] + ". (خط مستقيم من المحل، مش مسافة الطريق الفعلية)" : "";
   }
   $("kmIn").addEventListener("input", function () { kmSource = this.value.trim() ? "manual" : ""; renderCheckout(); });
 
@@ -151,7 +156,7 @@
     if (!a) return;
     $("addr").value = a.name; geo = null;
     var km = a.km != null ? a.km : T.haversineKm(menu.settings.lat, menu.settings.lon, a.lat, a.lon);
-    if (a.lat != null) geo = { lat: a.lat, lon: a.lon, acc: 0 };
+    
     $("kmIn").value = String(Math.round(km * 100) / 100); kmSource = "saved"; $("gpsMsg").textContent = ""; renderCheckout();
   });
   $("gpsBtn").addEventListener("click", function () {
@@ -160,20 +165,8 @@
     msg.textContent = "بنحدد الموقع..."; $("gpsBtn").disabled = true;
     navigator.geolocation.getCurrentPosition(function (p) {
       $("gpsBtn").disabled = false;
-      var lat = p.coords.latitude, lon = p.coords.longitude, acc = Math.round(p.coords.accuracy || 0);
-      geo = { lat: lat, lon: lon, acc: acc };
-      var km = Math.round(T.haversineKm(menu.settings.lat, menu.settings.lon, lat, lon) * 100) / 100;
-      $("kmIn").value = String(km); kmSource = "gps"; $("savedSel").value = "";
-      msg.className = acc > 500 ? "err" : "okc";
-      msg.textContent = "تم تحديد الموقع (دقة ±" + acc.toLocaleString("ar-EG") + " متر)" + (acc > 500 ? ". الدقة ضعيفة، راجع المسافة." : "") + (km > 100 ? " المسافة كبيرة جداً، غالباً الموقع غلط." : "");
-      renderCheckout();
-      if (!$("addr").value.trim()) {
-        $("addr").placeholder = "بنجيب اسم العنوان...";
-        T.nominatim(lat, lon).then(function (a) {
-          $("addr").placeholder = "";
-          if (a && !$("addr").value.trim()) $("addr").value = a;
-        });
-      }
+      var acc = Math.round(p.coords.accuracy || 0);
+      applyPoint(p.coords.latitude, p.coords.longitude, "gps", "تم تحديد مكان الموبايل ده (دقة ±" + acc.toLocaleString("ar-EG") + " متر)" + (acc > 500 ? ". الدقة ضعيفة" : "") + ". ده مكانك إنت، مش مكان عميل بعيد");
     }, function (err) {
       $("gpsBtn").disabled = false; msg.className = "err";
       msg.textContent = err.code === 1 ? "الإذن مرفوض. اسمح بالموقع من إعدادات المتصفح، أو اكتب المسافة بنفسك، أو اختار عنوان محفوظ. مفيش توصيل بيتحسب من غير مسافة."
@@ -181,10 +174,36 @@
     }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
   });
 
+  function applyPoint(lat, lon, src, msgText) {
+    var km = Math.round(T.haversineKm(menu.settings.lat, menu.settings.lon, lat, lon) * 100) / 100;
+    geo = { lat: lat, lon: lon }; $("kmIn").value = String(km); kmSource = src; $("savedSel").value = "";
+    var msg = $("gpsMsg"); msg.className = km > 100 ? "err" : "okc";
+    msg.textContent = msgText + (km > 100 ? ". المسافة أكبر من ١٠٠ كم، غالباً الموقع غلط." : "");
+    renderCheckout();
+    if (!$("addr").value.trim()) {
+      $("addr").placeholder = "بنجيب اسم العنوان...";
+      T.nominatim(lat, lon).then(function (a) { $("addr").placeholder = ""; if (a && !$("addr").value.trim()) $("addr").value = a; });
+    }
+  }
+  $("locBtn").addEventListener("click", function () {
+    var r = T.parseLocation($("locPaste").value), msg = $("gpsMsg"); msg.className = "err";
+    if (r.error) {
+      msg.textContent = r.error === "short" ? "ده رابط مختصر (maps.app.goo.gl) ومينفعش يتفتح من هنا. افتحه في الموبايل وانسخ الرابط الطويل أو الإحداثيات."
+        : r.error === "empty" ? "الصق رابط أو إحداثيات الأول." : "مقدرتش أقرأ موقع من النص ده. الصق رابط خرائط جوجل الكامل أو «خط العرض,خط الطول».";
+      return;
+    }
+    applyPoint(r.lat, r.lon, "pasted", "تم أخذ موقع العميل من النص اللي اتلصق");
+  });
+  $("shareBtn").addEventListener("click", function () {
+    var u = location.href.replace(/[^/]*$/, "") + "share.html";
+    (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { T.toast("اتنسخ الرابط. ابعته للعميل"); }, function () { $("gpsMsg").className = "note"; $("gpsMsg").textContent = "انسخ الرابط ده وابعته للعميل: " + u; });
+  });
+
   /* ---------- save order ---------- */
   function validate() {
     if (!cartLines().length) return "السلة فاضية";
     if (mode === "delivery") {
+      if (!kmSource) return "اختار طريقة المسافة: الصق موقع العميل، أو GPS، أو اكتب المسافة، أو عنوان محفوظ";
       var km = kmValue();
       if (!isFinite(km)) return "اكتب المسافة بالكيلومتر أو حدد الموقع";
       if (km <= 0) return "المسافة لازم تكون أكبر من صفر. لو العميل في المحل اختار استلام من المحل";
@@ -199,26 +218,26 @@
     var o = { uid: T.uid(), mode: mode, lines: cartLines().map(function (l) { return { id: l.id, q: l.q }; }),
       name: $("cName").value.trim(), phone: $("cPhone").value.trim().replace(/[\u0660-\u0669]/g, function (d) { return d.charCodeAt(0) - 0x660; }),
       note: $("note").value.trim(), address: mode === "delivery" ? $("addr").value.trim() : "" };
-    if (mode === "delivery") { o.km = kmValue(); if (geo && kmSource === "gps") { o.lat = geo.lat; o.lon = geo.lon; } }
+    if (mode === "delivery") { o.km = kmValue(); o.src = kmSource; if (geo && (kmSource === "gps" || kmSource === "pasted")) { o.lat = geo.lat; o.lon = geo.lon; } }
     return o;
   }
   /* local preview of the order, used only if the server can't be reached */
   function localReceipt(o) {
     var lines = cartLines(), sub = subtotal(), fee = o.mode === "delivery" ? feeFor(o.km) : 0;
     return { uid: o.uid, no: "—", time: new Date().toISOString(), mode: o.mode, name: o.name, phone: o.phone, address: o.address, km: o.km || 0, fee: fee,
-      subtotal: sub, total: sub + fee, lines: lines.map(function (l) { return { n: l.n, p: l.p, q: l.q }; }), note: o.note };
+      src: o.src, subtotal: sub, total: sub + fee, lines: lines.map(function (l) { return { n: l.n, p: l.p, q: l.q }; }), note: o.note };
   }
   $("saveOrder").addEventListener("click", function () {
     var bad = validate(); $("coMsg").textContent = bad; if (bad) return;
     var o = buildOrder(), btn = $("saveOrder"); btn.disabled = true; btn.textContent = "بنحفظ...";
-    T.call("createOrder", { pin: T.getPin(PIN_KEY), order: o }).then(function (d) {
+    T.call("createOrder", { token: T.getTok(TOK_KEY), order: o }).then(function (d) {
       showReceipt(d.order, true);
     }).catch(function (e) {
       if (e === "network" || e === "timeout") {
         var p = pending(); p.push(o); setPending(p);
         showReceipt(localReceipt(o), false);
       } else {
-        if (e === "bad_pin") { T.clearPin(PIN_KEY); location.reload(); return; }
+        if (e === "bad_token") { T.clearTok(TOK_KEY); location.reload(); return; }
         $("coMsg").textContent = T.errText(e);
         if (e === "unknown_item") T.call("menu").then(function (d) { menu = d.menu; pruneCart(); renderList(); renderBar(); renderCheckout(); });
       }
@@ -229,7 +248,7 @@
     var p = pending(); if (!p.length) return;
     var rest = [];
     p.reduce(function (chain, o) {
-      return chain.then(function () { return T.call("createOrder", { pin: T.getPin(PIN_KEY), order: o }); })
+      return chain.then(function () { return T.call("createOrder", { token: T.getTok(TOK_KEY), order: o }); })
         .catch(function (e) { if (e === "network" || e === "timeout") rest.push(o); /* other errors: server refused, drop */ });
     }, Promise.resolve()).then(function () {
       setPending(rest);
@@ -249,6 +268,7 @@
     o.lines.forEach(function (l) { t.appendChild(h("tr", null, [h("td", { text: l.n + " × " + Number(l.q).toLocaleString("ar-EG") }), h("td", { text: T.money(l.p * l.q) })])); });
     t.appendChild(h("tr", null, [h("td", { text: "إجمالي الأصناف" }), h("td", { text: T.money(o.subtotal) })]));
     if (o.mode === "delivery") t.appendChild(h("tr", null, [h("td", { text: "التوصيل " + T.km(o.km) + " × " + T.money(menu.settings.rate) + " (خط مستقيم)" }), h("td", { text: T.money(o.fee) })]));
+    if (o.mode === "delivery" && o.src) wrap.appendChild(h("div", { class: "note", text: "قياس المسافة: خط مستقيم من المحل (مش مسافة الطريق) · المصدر: " + SRC_TXT[o.src] }));
     t.appendChild(h("tr", { class: "total" }, [h("td", { text: "الإجمالي" }), h("td", { text: T.money(o.total) })]));
     wrap.appendChild(t);
     if (o.note) wrap.appendChild(h("div", { text: "ملاحظات: " + o.note }));
@@ -286,7 +306,7 @@
   /* ---------- recent orders ---------- */
   function loadOrders() {
     var box = $("odList"); T.clear(box); box.appendChild(h("p", { class: "note", text: "بنحمّل..." }));
-    T.call("listOrders", { pin: T.getPin(PIN_KEY) }).then(function (d) {
+    T.call("listOrders", { token: T.getTok(TOK_KEY) }).then(function (d) {
       T.clear(box); var pend = pending();
       if (pend.length) box.appendChild(h("p", { class: "err", text: pend.length.toLocaleString("ar-EG") + " طلب لسه معلّق على الجهاز ومش متبعت." }));
       if (!d.orders.length) box.appendChild(h("p", { class: "note", text: "مفيش طلبات." }));

@@ -8,13 +8,14 @@
 <meta name="robots" content="noindex">
 <title>كاشير بيت تيتا</title>
 <link rel="icon" href="../brand/teta-logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="pos.css?v=1">
+<link rel="stylesheet" href="pos.css?v=2">
 </head>
 <body>
 <header class="top">
   <h1>كاشير بيت تيتا</h1>
   <span id="sync" class="pill" role="status">...</span>
   <button id="ordersBtn" type="button" hidden>الطلبات</button>
+  <button id="logoutBtn" type="button" hidden>خروج</button>
   <a href="manager.html">المدير</a>
 </header>
 
@@ -26,8 +27,7 @@
     <form id="loginForm" autocomplete="off">
       <label for="pin">الرقم السري للكاشير</label>
       <input id="pin" type="password" inputmode="numeric" autocomplete="off" required>
-      <label class="row plain"><input id="remember" type="checkbox" class="cb"> <span class="grow">افتكرني على الجهاز ده</span></label>
-      <p id="loginMsg" class="err" role="alert"></p>
+            <p id="loginMsg" class="err" role="alert"></p>
       <button class="btn full" type="submit">دخول</button>
     </form>
     <p class="note">الرقم بيتحقق منه السيرفر. المدير هو اللي بيحدده من صفحة المدير.</p>
@@ -59,12 +59,19 @@
     <input id="cPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="off">
     <section id="delBox">
       <label>موقع العميل</label>
+      <p class="note warn">تحذير: زر الـGPS بيقيس مكان <b>الموبايل ده</b> (الكاشير أو السواق)، مش مكان عميل بعيد. للعميل البعيد: خليه يبعتلك موقعه والصقه تحت، أو ابعتله رابط المشاركة، أو اكتب المسافة، أو اختار عنوان محفوظ.</p>
+      <label for="locPaste">موقع العميل (الصق رابط خرائط جوجل أو الإحداثيات)</label>
       <div class="row">
-        <button type="button" class="btn olive" id="gpsBtn">📍 حدد موقع العميل (GPS)</button>
+        <input id="locPaste" type="text" dir="ltr" autocomplete="off" placeholder="26.1549,32.7168 أو رابط maps">
+        <button type="button" class="btn olive" id="locBtn">استخدم</button>
+      </div>
+      <div class="row">
+        <button type="button" class="btn alt" id="shareBtn">نسخ رابط ابعته للعميل</button>
+        <button type="button" class="btn alt" id="gpsBtn">📍 موقع الموبايل ده (GPS)</button>
         <select id="savedSel" aria-label="عنوان محفوظ"><option value="">عنوان محفوظ...</option></select>
       </div>
       <p id="gpsMsg" class="note" role="status"></p>
-      <p class="note">بعد تحديد الموقع، اسم الشارع بيتجاب من OpenStreetMap (بيتبعتله الإحداثيات بس). تقدر تكتب العنوان بنفسك وتتجاهله.</p>
+      <p class="note">اسم الشارع (لو اتحدد من إحداثيات) بيتجاب من OpenStreetMap وبيتبعتله الإحداثيات بس. تقدر تكتب العنوان بنفسك.</p>
       <label for="addr">العنوان</label>
       <textarea id="addr" maxlength="200"></textarea>
       <label for="kmIn">المسافة بالكيلومتر</label>
@@ -107,8 +114,8 @@
 
 <div id="printArea" aria-hidden="true"></div>
 <div id="toast" class="toast" role="status"></div>
-<script src="config.js?v=1"></script>
-<script src="core.js?v=1"></script>
-<script src="cashier.js?v=1"></script>
+<script src="config.js?v=2"></script>
+<script src="core.js?v=2"></script>
+<script src="cashier.js?v=2"></script>
 </body>
 </html>
