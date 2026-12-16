@@ -17,19 +17,23 @@
   function boot() {
     setSync("...");
     T.call("status").then(function (st) {
-      if (!st.setup) { showLogin("النظام لسه متجهزش. المدير لازم يفتح صفحة المدير ويجهزه أول مرة."); $("loginForm").hidden = true; return; }
+      if (!st.setup) { showLogin("النظام لسه متجهزش. المدير لازم يفتح صفحة المدير ويجهزه أول مرة."); $("loginForm").hidden = true; $("pairForm").hidden = true; return; }
+      if (!T.getDev()) { showPair(""); return; }
       if (T.getTok(TOK_KEY)) return resume(); else showLogin("");
-    }).catch(function (e) {
-      var c = T.cachedMenu();
-      if (c) { menu = c; showLogin("مفيش اتصال بالسيرفر (" + T.errText(e) + "). تقدر تتصفح آخر منيو محفوظ بس مش هتقدر تحفظ طلبات.", true); }
-      else showLogin(T.errText(e));
-    });
+    }).catch(function (e) { showLogin(T.errText(e)); });
   }
-  function showLogin(msg) { $("login").hidden = false; $("app").hidden = true; $("bar").hidden = true; $("loginMsg").textContent = msg || ""; setSync("غير متصل", true); }
+  function showPair(msg) { $("login").hidden = false; $("app").hidden = true; $("bar").hidden = true; $("loginForm").hidden = true; $("pairForm").hidden = false; $("pairMsg").textContent = msg || ""; setSync("غير مربوط", true); }
+  $("pairForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    T.call("pair", { code: $("pairCode").value.trim(), name: $("pairName").value.trim() }).then(function (d) {
+      T.setDev(d.device); $("pairCode").value = ""; $("pairForm").hidden = true; $("loginForm").hidden = false; $("loginMsg").textContent = "اتربط الجهاز. ادخل بالرقم السري."; setSync("غير متصل", true);
+    }).catch(function (e) { $("pairMsg").textContent = T.errText(e); });
+  });
+  function showLogin(msg) { $("pairForm").hidden = true; $("loginForm").hidden = false; $("login").hidden = false; $("app").hidden = true; $("bar").hidden = true; $("loginMsg").textContent = msg || ""; setSync("غير متصل", true); }
 
   function enterApp() {
-    return T.call("menu").then(function (d) {
-      menu = d.menu; T.cacheMenu(menu);
+    return T.call("menu", { token: T.getTok(TOK_KEY) }).then(function (d) {
+      menu = d.menu;
       $("login").hidden = true; $("app").hidden = false; $("bar").hidden = false; $("ordersBtn").hidden = false; $("logoutBtn").hidden = false;
       setSync("متصل"); buildChips(); renderList(); renderBar(); flushPending(); startPoll();
     });
@@ -40,8 +44,8 @@
     });
   }
   function tryLogin(pin) {
-    return T.call("login", { pin: pin }).then(function (d) { T.setTok(TOK_KEY, d.token); return enterApp(); })
-      .catch(function (e) { showLogin(T.errText(e)); });
+    return T.call("login", { pin: pin, device: T.getDev() }).then(function (d) { T.setTok(TOK_KEY, d.token); return enterApp(); })
+      .catch(function (e) { if (e === "device_unknown") { T.clearDev(); showPair(T.errText(e)); } else showLogin(T.errText(e)); });
   }
   $("logoutBtn").addEventListener("click", function () {
     var t = T.getTok(TOK_KEY); T.clearTok(TOK_KEY);
@@ -54,10 +58,10 @@
     clearInterval(pollTimer);
     pollTimer = setInterval(function () {
       if (document.hidden || $("co").open) return;
-      T.call("menu").then(function (d) {
-        if (d.menu.rev !== menu.rev) { menu = d.menu; T.cacheMenu(menu); pruneCart(); buildChips(); renderList(); renderBar(); T.toast("المنيو اتحدّث"); }
+      T.call("menu", { token: T.getTok(TOK_KEY) }).then(function (d) {
+        if (d.menu.rev !== menu.rev) { menu = d.menu; pruneCart(); buildChips(); renderList(); renderBar(); T.toast("المنيو اتحدّث"); }
         setSync("متصل");
-      }).catch(function () { setSync("مفيش اتصال", true); });
+      }).catch(function (e) { if (e === "bad_token") { T.clearTok(TOK_KEY); location.reload(); } else setSync("مفيش اتصال", true); });
     }, 20000);
   }
 
@@ -239,7 +243,7 @@
       } else {
         if (e === "bad_token") { T.clearTok(TOK_KEY); location.reload(); return; }
         $("coMsg").textContent = T.errText(e);
-        if (e === "unknown_item") T.call("menu").then(function (d) { menu = d.menu; pruneCart(); renderList(); renderBar(); renderCheckout(); });
+        if (e === "unknown_item") T.call("menu", { token: T.getTok(TOK_KEY) }).then(function (d) { menu = d.menu; pruneCart(); renderList(); renderBar(); renderCheckout(); });
       }
     }).then(function () { btn.disabled = false; btn.textContent = "تأكيد وحفظ الطلب"; });
   });

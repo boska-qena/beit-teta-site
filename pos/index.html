@@ -30,6 +30,16 @@
             <p id="loginMsg" class="err" role="alert"></p>
       <button class="btn full" type="submit">دخول</button>
     </form>
+    <form id="pairForm" hidden autocomplete="off">
+      <h2>ربط الجهاز</h2>
+      <p class="note">الجهاز ده مش مربوط بالمطعم. المدير يطلّع كود ربط من صفحة المدير (تبويب الأجهزة) وإنت تكتبه هنا. الكود بيشتغل مرة واحدة ١٠ دقايق.</p>
+      <label for="pairCode">كود الربط</label>
+      <input id="pairCode" type="text" dir="ltr" autocomplete="off" maxlength="20">
+      <label for="pairName">اسم الجهاز (اختياري)</label>
+      <input id="pairName" type="text" maxlength="30" autocomplete="off">
+      <p id="pairMsg" class="err" role="alert"></p>
+      <button class="btn full" type="submit">ربط الجهاز</button>
+    </form>
     <p class="note">الرقم بيتحقق منه السيرفر. المدير هو اللي بيحدده من صفحة المدير.</p>
   </section>
 </main>

@@ -2,7 +2,6 @@
 (function () {
   "use strict";
   var T = (window.Teta = {});
-  var CACHE_KEY = "teta_menu_cache_v1";
 
   T.h = function (tag, props, kids) {
     var el = document.createElement(tag);
@@ -54,7 +53,7 @@
   };
 
   var ERR = {
-    bad_pin: "الرقم السري غلط", bad_token: "الجلسة انتهت. ادخل بالرقم السري تاني", bad_src: "مصدر المسافة غير صالح", locked: "محاولات كتير غلط. استنى دقيقة وحاول تاني", forbidden: "الصلاحية دي للمدير بس",
+    bad_pin: "الرقم السري غلط", bad_token: "الجلسة انتهت. ادخل بالرقم السري تاني", device_unknown: "الجهاز ده مش مربوط (أو المدير فصله). اطلب كود ربط من المدير", bad_pair_code: "كود الربط غلط أو منتهي", too_many_devices: "وصلت للحد الأقصى من الأجهزة (٢٠). افصل جهاز الأول", too_many_codes: "في أكواد ربط كتير مفتوحة. استنى تنتهي", bad_src: "مصدر المسافة غير صالح", locked: "محاولات كتير غلط. استنى دقيقة وحاول تاني", forbidden: "الصلاحية دي للمدير بس",
     not_setup: "النظام لسه متجهزش. المدير لازم يجهزه أول مرة", already_setup: "النظام متجهز قبل كده",
     conflict: "حد تاني عدّل المنيو قبلك. اتحدّث، راجع وكرر العملية", bad_pin_length: "الرقم السري من ٦ لـ ٣٢ حرف",
     same_as_manager: "رقم الكاشير لازم يختلف عن رقم المدير", unknown_item: "في صنف في الطلب اتشال أو اتخفى. حدّث المنيو",
@@ -77,8 +76,13 @@
         function (e) { clearTimeout(timer); throw (e && e.name === "AbortError") ? "timeout" : "network"; });
   };
 
-  T.cacheMenu = function (m) { try { localStorage.setItem(CACHE_KEY, JSON.stringify(m)); } catch (e) {} };
-  T.cachedMenu = function () { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch (e) { return null; } };
+
+  /* Device secret: given once when the manager enrolls this device (or at first setup). It is not the PIN and cannot log in
+     alone. Without it the server refuses to even check a PIN, so strangers can neither guess PINs nor lock anyone out. */
+  var DEV_KEY = "teta_device_v1";
+  T.getDev = function () { try { return localStorage.getItem(DEV_KEY) || ""; } catch (e) { return ""; } };
+  T.setDev = function (v) { try { localStorage.setItem(DEV_KEY, v); } catch (e) {} };
+  T.clearDev = function () { try { localStorage.removeItem(DEV_KEY); } catch (e) {} };
 
   /* Session token (not the PIN) kept in sessionStorage only: gone when the tab closes, expires on the server after 8 h,
      revocable. The PIN itself is never stored. */

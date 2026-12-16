@@ -4,48 +4,57 @@
   var T = Teta, h = T.h, $ = T.$;
   var TOK_KEY = "teta_manager_tok";
   var menu = null, tab = "items", editing = null, orders = null, busy = false;
-  var TABS = [["items", "الأصناف"], ["cats", "الأقسام"], ["settings", "الإعدادات"], ["orders", "الطلبات"], ["backup", "نسخ احتياطي"]];
+  var TABS = [["items", "الأصناف"], ["cats", "الأقسام"], ["settings", "الإعدادات"], ["orders", "الطلبات"], ["devices", "الأجهزة"], ["backup", "نسخ احتياطي"]];
   var HOT = /شاي|قهوة|كرك|زردة|نسكافيه|كابتشينو|لاتيه|اسبريسو/;
 
   function tok() { return T.getTok(TOK_KEY); }
   function setSync(t, bad) { var s = $("sync"); s.textContent = t; s.className = "pill" + (bad ? " bad" : ""); }
 
   /* ---------- gate ---------- */
-  function showGate(setup, msg) {
+  function showGate(mode, msg) { /* mode: "login" | "setup" | "pair" */
     $("gate").hidden = false; $("app").hidden = true; $("logout").hidden = true;
-    $("gateTitle").textContent = setup ? "تجهيز النظام لأول مرة" : "دخول المدير";
-    $("gpin2Box").hidden = !setup; $("gpin2").required = setup;
-    $("gateForm").dataset.setup = setup ? "1" : "";
-    $("gateMsg").textContent = msg || "";
+    $("gateTitle").textContent = mode === "setup" ? "تجهيز النظام لأول مرة" : mode === "pair" ? "ربط الجهاز" : "دخول المدير";
+    $("gpairBox").hidden = mode !== "pair"; $("gpinBox").hidden = mode === "pair";
+    $("gpin2Box").hidden = mode !== "setup"; $("gcodeBox").hidden = mode !== "setup"; $("gpin2").required = mode === "setup";
+    $("gpin").required = mode !== "pair"; $("gpair").required = mode === "pair";
+    $("gateForm").dataset.mode = mode; $("gateMsg").textContent = msg || "";
   }
   function boot() {
     T.call("status").then(function (st) {
-      if (!st.setup) { showGate(true); setSync("جديد"); return; }
-      if (tok()) return resume(); showGate(false); setSync("غير مسجّل", true);
-    }).catch(function (e) { showGate(false, T.errText(e)); setSync("مفيش اتصال", true); });
+      if (!st.setup) { showGate("setup"); setSync("جديد"); return; }
+      if (!T.getDev()) { showGate("pair"); setSync("جهاز غير مربوط", true); return; }
+      if (tok()) return resume(); showGate("login"); setSync("غير مسجّل", true);
+    }).catch(function (e) { showGate("login", T.errText(e)); setSync("مفيش اتصال", true); });
   }
   function toApp() {
-    return T.call("menu").then(function (d) {
+    return T.call("menu", { token: tok() }).then(function (d) {
       menu = d.menu; $("gate").hidden = true; $("app").hidden = false; $("logout").hidden = false; setSync("متصل"); buildTabs(); render();
     });
   }
   function resume() {
     return T.call("auth", { token: tok() }).then(function (r) {
       if (r.role !== "manager") throw "forbidden"; return toApp();
-    }).catch(function (e) { T.clearTok(TOK_KEY); showGate(false, e === "bad_token" ? "الجلسة انتهت. ادخل بالرقم السري." : T.errText(e)); setSync("غير مسجّل", true); });
+    }).catch(function (e) { T.clearTok(TOK_KEY); showGate("login", e === "bad_token" ? "الجلسة انتهت. ادخل بالرقم السري." : T.errText(e)); setSync("غير مسجّل", true); });
   }
   function enter(p) {
-    return T.call("login", { pin: p }).then(function (r) {
+    return T.call("login", { pin: p, device: T.getDev() }).then(function (r) {
       if (r.role !== "manager") { T.call("logout", { token: r.token }).catch(function () {}); throw "forbidden"; }
       T.setTok(TOK_KEY, r.token); return toApp();
-    }).catch(function (e) { showGate(false, e === "forbidden" ? "ده رقم الكاشير. محتاج رقم المدير." : T.errText(e)); setSync("غير مسجّل", true); });
+    }).catch(function (e) {
+      if (e === "device_unknown") { T.clearDev(); showGate("pair", T.errText(e)); setSync("جهاز غير مربوط", true); return; }
+      showGate("login", e === "forbidden" ? "ده رقم الكاشير. محتاج رقم المدير." : T.errText(e)); setSync("غير مسجّل", true);
+    });
   }
   $("gateForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
-    var p = $("gpin").value;
-    if ($("gateForm").dataset.setup) {
+    var mode = $("gateForm").dataset.mode, p = $("gpin").value;
+    if (mode === "pair") {
+      T.call("pair", { code: $("gpair").value.trim(), name: "جهاز مدير" }).then(function (d) { T.setDev(d.device); $("gpair").value = ""; showGate("login", "اتربط الجهاز. ادخل بالرقم السري."); })
+        .catch(function (e) { $("gateMsg").textContent = T.errText(e); });
+    } else if (mode === "setup") {
       if (p !== $("gpin2").value) { $("gateMsg").textContent = "الرقمين مش متطابقين"; return; }
-      T.call("setup", { pin: p, code: $("gcode").value.trim(), menu: window.TETA_SEED }).then(function () { return enter(p); }).catch(function (e) { $("gateMsg").textContent = T.errText(e); });
+      T.call("setup", { pin: p, code: $("gcode").value.trim(), menu: window.TETA_SEED, deviceName: "جهاز المدير" })
+        .then(function (d) { T.setDev(d.device); return enter(p); }).catch(function (e) { $("gateMsg").textContent = T.errText(e); });
     } else enter(p);
     $("gpin").value = ""; $("gpin2").value = ""; $("gcode").value = "";
   });
@@ -58,10 +67,10 @@
     var m = JSON.parse(JSON.stringify(menu));
     try { mutator(m); } catch (e) { busy = false; T.toast(String(e && e.message || e), true); return Promise.resolve(false); }
     return T.call("saveMenu", { token: tok(), menu: m, baseRev: menu.rev }).then(function (d) {
-      menu = d.menu; T.cacheMenu(menu); busy = false; if (okMsg) T.toast(okMsg); render(); return true;
+      menu = d.menu; busy = false; if (okMsg) T.toast(okMsg); render(); return true;
     }).catch(function (e) {
       busy = false; T.toast(T.errText(e), true);
-      if (e === "conflict") T.call("menu").then(function (d) { menu = d.menu; render(); });
+      if (e === "conflict") T.call("menu", { token: tok() }).then(function (d) { menu = d.menu; render(); });
       if (e === "bad_token") { T.clearTok(TOK_KEY); location.reload(); }
       return false;
     });
@@ -77,7 +86,7 @@
   }
   function render() {
     TABS.forEach(function (t) { $("tab-" + t[0]).hidden = t[0] !== tab; });
-    ({ items: renderItems, cats: renderCats, settings: renderSettings, orders: renderOrders, backup: renderBackup })[tab]();
+    ({ items: renderItems, cats: renderCats, settings: renderSettings, orders: renderOrders, devices: renderDevices, backup: renderBackup })[tab]();
   }
 
   /* ---------- items ---------- */
@@ -251,6 +260,32 @@
   function download(name, text, type) {
     var a = h("a", { href: URL.createObjectURL(new Blob([text], { type: type + ";charset=utf-8" })), download: name });
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+
+  /* ---------- devices ---------- */
+  function renderDevices() {
+    var box = $("tab-devices"); T.clear(box);
+    var codeBox = h("p", { class: "note", role: "status" });
+    box.appendChild(h("section", { class: "panel" }, [
+      h("h2", { text: "ربط جهاز جديد" }),
+      h("p", { class: "note", text: "كل جهاز لازم يتربط مرة واحدة قبل ما يقدر يدخل. بدون الربط، حد غريب يعرف اللينك مش هيقدر يجرب أرقام سرية ولا يقفل الدخول على الكل. الكود بيشتغل مرة واحدة ١٠ دقايق." }),
+      h("button", { class: "btn", type: "button", text: "كود ربط جديد", onclick: function () {
+        T.call("createPairCode", { token: tok() }).then(function (d) { codeBox.className = "okc"; codeBox.textContent = "الكود: " + d.code + " (صالح " + d.expiresInMin + " دقيقة، مرة واحدة). اكتبه على الجهاز الجديد في خانة «ربط الجهاز»."; })
+          .catch(function (e) { codeBox.className = "err"; codeBox.textContent = T.errText(e); });
+      } }), codeBox ]));
+    var list = h("section", { class: "panel" }, [h("h2", { text: "الأجهزة المربوطة" })]);
+    box.appendChild(list);
+    T.call("listDevices", { token: tok() }).then(function (d) {
+      d.devices.forEach(function (x) {
+        list.appendChild(h("div", { class: "mrow" }, [
+          h("div", { class: "nm" }, [h("div", { text: x.name }), h("div", { class: "note", text: "اتربط " + T.dateTime(new Date(x.created).toISOString()) })]),
+          h("button", { class: "sm danger", type: "button", text: "فصل", onclick: function () {
+            if (confirm("فصل «" + x.name + "»؟ الجهاز ده هيتفصل فوراً. لو ده الجهاز اللي إنت عليه هتحتاج كود ربط تاني.")) T.call("revokeDevice", { token: tok(), id: x.id }).then(renderDevices).catch(function (e) { T.toast(T.errText(e), true); });
+          } })
+        ]));
+      });
+      if (!d.devices.length) list.appendChild(h("p", { class: "note", text: "مفيش أجهزة." }));
+    }).catch(function (e) { list.appendChild(h("p", { class: "err", text: T.errText(e) })); });
   }
 
   /* ---------- backup ---------- */

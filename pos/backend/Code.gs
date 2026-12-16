@@ -30,8 +30,9 @@ function route_(r) {
   var a = String(r.action || "");
   if (a === "status") return { setup: !!prop_("MGR") };
   if (a === "setup") return setup_(r);
-  if (a === "menu") return { menu: loadMenu_() };
-  if (a === "login") return login_(r.pin);
+  if (a === "menu") { auth_(r.token, "cashier"); return { menu: loadMenu_() }; } /* nothing but "status" is readable without a session */
+  if (a === "pair") return pair_(r.code, r.name);
+  if (a === "login") return login_(r.pin, r.device);
   if (a === "logout") { dropSession_(r.token); return { ok: true }; }
   if (a === "auth") { return { role: auth_(r.token, "cashier") }; }
   if (a === "createOrder") { auth_(r.token, "cashier"); return { order: createOrder_(r.order) }; }
@@ -39,6 +40,9 @@ function route_(r) {
   if (a === "saveMenu") { auth_(r.token, "manager"); return { menu: saveMenu_(r.menu, r.baseRev) }; }
   if (a === "deleteOrder") { auth_(r.token, "manager"); return { deleted: deleteOrder_(r.uid) }; }
   if (a === "setPin") { auth_(r.token, "manager"); return setPin_(r.which, r.newPin); }
+  if (a === "createPairCode") { auth_(r.token, "manager"); return createPairCode_(); }
+  if (a === "listDevices") { auth_(r.token, "manager"); return { devices: listDevices_() }; }
+  if (a === "revokeDevice") { auth_(r.token, "manager"); return { revoked: revokeDevice_(r.id) }; }
   if (a === "revokeAll") { auth_(r.token, "manager"); setProp_("SESS", "{}"); return { ok: true }; }
   throw "unknown_action";
 }
@@ -71,20 +75,55 @@ function checkPin_(key, pin) {
   var p = v.split("$");
   return hash_(p[0], String(pin == null ? "" : pin)) === p[1];
 }
-/* PIN check, used ONLY by login. Brute-force brake: 5 wrong PINs => 60 s lockout of NEW logins (global: Apps Script
-   gives no client identity). Sessions that already exist are not affected by the lockout. */
-function pinAuth_(pin) {
+/* DEVICES. A login needs two things: a device secret (given once to a device the owner/manager enrolled) and the PIN.
+   The PIN guess limit is kept PER DEVICE (5 wrong -> that device waits 60 s). Someone who only knows the public URL has no
+   device secret, so he can neither guess PINs nor lock anyone out: his login attempts fail with device_unknown and touch no
+   counter. Device secrets are 256-bit random values stored on the server only as hashes; the manager can list and revoke them. */
+function devs_() { try { return JSON.parse(prop_("DEV") || "{}"); } catch (e) { return {}; } }
+function saveDevs_(d) { setProp_("DEV", JSON.stringify(d)); }
+function devKey_(secret) { return hash_("dev", String(secret == null ? "" : secret)); }
+function createDevice_(name) {
+  var d = devs_(); if (Object.keys(d).length >= 20) throw "too_many_devices";
+  var secret = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, "");
+  d[devKey_(secret)] = { n: str_(name, 30) || "جهاز", c: Date.now(), f: 0, u: 0 };
+  saveDevs_(d); return secret;
+}
+function createPairCode_() {
+  var p = {}; try { p = JSON.parse(prop_("PAIR") || "{}"); } catch (e) {}
+  var now = Date.now(); Object.keys(p).forEach(function (k) { if (p[k] < now) delete p[k]; });
+  if (Object.keys(p).length >= 5) throw "too_many_codes";
+  var code = Utilities.getUuid().replace(/-/g, "").slice(0, 10);
+  p[hash_("pair", code)] = now + 10 * 60 * 1000;
+  setProp_("PAIR", JSON.stringify(p));
+  return { code: code, expiresInMin: 10 };
+}
+/* Enrolling a device: needs a one-time code the manager made (10 min, single use). Guessing is limited globally, which can
+   only delay enrolling NEW devices; daily logins never go through this path. */
+function pair_(code, name) {
   if (!prop_("MGR")) throw "not_setup";
-  var f = JSON.parse(prop_("FAIL") || '{"n":0,"until":0}');
+  var f = JSON.parse(prop_("PFAIL") || '{"n":0,"until":0}');
   if (f.until > Date.now()) throw "locked";
-  var role = checkPin_("MGR", pin) ? "manager" : (prop_("CSH") && checkPin_("CSH", pin)) ? "cashier" : "";
-  if (!role) {
-    f.n++; if (f.n >= 5) { f.until = Date.now() + 60000; f.n = 0; }
-    setProp_("FAIL", JSON.stringify(f));
-    throw "bad_pin";
+  var p = {}; try { p = JSON.parse(prop_("PAIR") || "{}"); } catch (e) {}
+  var k = hash_("pair", String(code == null ? "" : code).trim()), now = Date.now();
+  if (!p[k] || p[k] < now) {
+    f.n++; if (f.n >= 5) { f.until = now + 60000; f.n = 0; }
+    setProp_("PFAIL", JSON.stringify(f));
+    throw "bad_pair_code";
   }
-  if (f.n) setProp_("FAIL", '{"n":0,"until":0}');
-  return role;
+  delete p[k]; setProp_("PAIR", JSON.stringify(p));
+  return { device: createDevice_(name) };
+}
+function listDevices_() {
+  var d = devs_();
+  return Object.keys(d).map(function (k) { return { id: k.slice(0, 16), name: d[k].n, created: d[k].c }; });
+}
+function revokeDevice_(id) {
+  id = String(id || ""); var d = devs_(), hit = false;
+  Object.keys(d).forEach(function (k) { if (k.slice(0, 16) === id) { delete d[k]; hit = true; } });
+  if (!hit) return false;
+  saveDevs_(d);
+  var s = sessions_(); Object.keys(s).forEach(function (k) { if (s[k].d === id) delete s[k]; }); setProp_("SESS", JSON.stringify(s));
+  return true;
 }
 /* Sessions: random 256-bit token returned once; only its hash is stored. 8 h lifetime, revocable (logout / revokeAll /
    changing the manager PIN). Token checks never touch the PIN lockout. */
@@ -95,12 +134,21 @@ function sessions_() {
   Object.keys(s).forEach(function (k) { if (s[k].e > now) keep[k] = s[k]; });
   return keep;
 }
-function login_(pin) {
-  var role = pinAuth_(pin);
+function login_(pin, device) {
+  if (!prop_("MGR")) throw "not_setup";
+  var d = devs_(), key = devKey_(device), rec = d[key];
+  if (!rec) throw "device_unknown"; /* no counter touched: strangers cannot lock anyone out */
+  if (rec.u > Date.now()) throw "locked";
+  var role = checkPin_("MGR", pin) ? "manager" : (prop_("CSH") && checkPin_("CSH", pin)) ? "cashier" : "";
+  if (!role) {
+    rec.f = (rec.f || 0) + 1; if (rec.f >= 5) { rec.u = Date.now() + 60000; rec.f = 0; }
+    saveDevs_(d); throw "bad_pin";
+  }
+  if (rec.f) { rec.f = 0; saveDevs_(d); }
   var token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, "");
   var s = sessions_(), ks = Object.keys(s);
   if (ks.length >= 40) { ks.sort(function (a, b) { return s[a].e - s[b].e; }); delete s[ks[0]]; }
-  s[hash_("sess", token)] = { r: role, e: Date.now() + SESSION_MS };
+  s[hash_("sess", token)] = { r: role, e: Date.now() + SESSION_MS, d: key.slice(0, 16) };
   setProp_("SESS", JSON.stringify(s));
   return { token: token, role: role, expiresInMin: SESSION_MS / 60000 };
 }
@@ -148,7 +196,7 @@ function setup_(r) {
   var m = cleanMenu_(r.menu, { rev: 0 });
   sheet_("config").getRange("A1").setValue(JSON.stringify(m));
   sheet_("orders");
-  return { menu: m };
+  return { menu: m, device: createDevice_(r.deviceName || "جهاز المدير") }; /* the setup device is enrolled automatically */
 }
 function setPin_(which, pin) {
   if (which === "manager") { storePin_("MGR", pin); setProp_("SESS", "{}"); }

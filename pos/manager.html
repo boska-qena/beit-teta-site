@@ -23,19 +23,28 @@
   <section class="panel">
     <h2 id="gateTitle">دخول المدير</h2>
     <form id="gateForm" autocomplete="off">
-      <label for="gpin">الرقم السري للمدير</label>
-      <input id="gpin" type="password" autocomplete="off" required minlength="6" maxlength="32">
-      <div id="gpin2Box" hidden>
-        <label for="gcode">كود التجهيز (مرة واحدة، صالح ساعة)</label>
-        <input id="gcode" type="text" autocomplete="off" maxlength="40" dir="ltr">
-        <label for="gpin2">أكّد الرقم السري</label>
-        <input id="gpin2" type="password" autocomplete="off" minlength="6" maxlength="32">
-        <p class="note">التجهيز مقفول على أي زائر. الكود بيطلّعه صاحب حساب جوجل بتاع المطعم، وبيشتغل مرة واحدة بس.</p>
+      <div id="gpairBox" hidden>
+        <p class="note">الجهاز ده مش مربوط. من جهاز المدير المربوط: تبويب «الأجهزة» ثم «كود ربط جديد»، وأدخل الكود هنا.</p>
+        <label for="gpair">كود الربط</label>
+        <input id="gpair" type="text" dir="ltr" autocomplete="off" maxlength="20">
+      </div>
+      <div id="gpinBox">
+        <div id="gcodeBox" hidden>
+          <label for="gcode">كود التجهيز (مرة واحدة، صالح ساعة)</label>
+          <input id="gcode" type="text" autocomplete="off" maxlength="40" dir="ltr">
+        </div>
+        <label for="gpin">الرقم السري للمدير</label>
+        <input id="gpin" type="password" autocomplete="off" minlength="6" maxlength="32">
+        <div id="gpin2Box" hidden>
+          <label for="gpin2">أكّد الرقم السري</label>
+          <input id="gpin2" type="password" autocomplete="off" minlength="6" maxlength="32">
+          <p class="note">التجهيز مقفول على أي زائر. الكود بيطلّعه صاحب حساب جوجل بتاع المطعم، وبيشتغل مرة واحدة بس. الجهاز ده بيتربط تلقائي كجهاز المدير.</p>
+        </div>
       </div>
       <p id="gateMsg" class="err" role="alert"></p>
       <button class="btn full" type="submit">متابعة</button>
     </form>
-    <p class="note">البيانات محفوظة على Google Sheet الخاص بالمطعم، ومشتركة بين كل الأجهزة. الرقم السري بيتحقق منه السيرفر، ومش مكتوب في كود الصفحة.</p>
+    <p class="note">البيانات محفوظة على Google Sheet الخاص بالمطعم، ومشتركة بين كل الأجهزة. الرقم السري بيتحقق منه السيرفر، ومش مكتوب في كود الصفحة. الدخول بيحتاج جهاز مربوط + الرقم السري.</p>
   </section>
 </main>
 
@@ -45,6 +54,7 @@
   <section id="tab-cats" hidden></section>
   <section id="tab-settings" hidden></section>
   <section id="tab-orders" hidden></section>
+  <section id="tab-devices" hidden></section>
   <section id="tab-backup" hidden></section>
 </main>
 
