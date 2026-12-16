@@ -1,0 +1,362 @@
+{
+ "style": "Advertising food photograph for a Lebanese manoushe restaurant. {dish} Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes.",
+ "items": [
+  {
+   "stem": "t001",
+   "cat": "zaatar",
+   "name": "منقوشة زعتر كلاسيك",
+   "price": 85,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A classic zaatar manoushe: round flatbread topped with green zaatar and olive oil, edges slightly charred from the oven. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t002",
+   "cat": "zaatar",
+   "name": "منقوشة زعتر و خضار",
+   "price": 90,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A zaatar manoushe topped with fresh sliced tomato, cucumber, black olives and mint leaves. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t003",
+   "cat": "zaatar",
+   "name": "منقوشة زعتر و جبنة",
+   "price": 130,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A zaatar manoushe with melted white cheese over the green zaatar, cheese bubbling at the edges. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t004",
+   "cat": "cheese",
+   "name": "منقوشة مكس اجبان",
+   "price": 140,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A mixed-cheese manoushe with melted white and yellow cheeses, golden blistered edges. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t005",
+   "cat": "cheese",
+   "name": "منقوشة جبنة مع بسطرمة",
+   "price": 165,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A cheese manoushe topped with thin folded slices of cured pastirma over melted cheese. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t006",
+   "cat": "cheese",
+   "name": "منقوشة جبنة و رومي مدخن",
+   "price": 160,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A cheese manoushe with smoked romano cheese shavings on top of melted mozzarella. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t007",
+   "cat": "cheese",
+   "name": "منقوشة جبنة مع بيبرونس",
+   "price": 155,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A cheese manoushe topped with curled pepperoni slices over melted cheese. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t008",
+   "cat": "cheese",
+   "name": "منقوشة جبنة و سجق",
+   "price": 170,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A cheese manoushe topped with sliced spiced beef sujuk sausage and melted cheese. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t009",
+   "cat": "labneh",
+   "name": "منقوشة لبنة و خضار",
+   "price": 110,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A labneh manoushe spread with thick strained labneh, topped with tomato, cucumber, olives and mint. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t010",
+   "cat": "labneh",
+   "name": "منقوشة لبنة و زعتر",
+   "price": 110,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A labneh manoushe with a swirl of thick labneh and a dusting of green zaatar, drizzle of olive oil. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t011",
+   "cat": "labneh",
+   "name": "منقوشة لبنة و زعتر و خضار",
+   "price": 120,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A labneh manoushe with zaatar, tomato, cucumber, olives and fresh mint leaves. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t012",
+   "cat": "meat",
+   "name": "منقوشة صفيحة لحمة",
+   "price": 125,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A sfiha meat manoushe: flatbread topped with spiced minced beef, pine nuts and a drizzle of pomegranate molasses. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t013",
+   "cat": "meat",
+   "name": "منقوشة لحمة و جبنة",
+   "price": 160,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A manoushe topped with spiced minced beef and melted cheese, golden crisp edges. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t014",
+   "cat": "saj",
+   "name": "صاج زعتر",
+   "price": 90,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A thin saj flatbread folded over zaatar and olive oil with charred spots, cut in half. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t015",
+   "cat": "saj",
+   "name": "صاج جبنة",
+   "price": 90,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A thin saj flatbread folded over melted white cheese, cheese pulling at the cut edge. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t016",
+   "cat": "saj",
+   "name": "صاج لبنة وخضار",
+   "price": 90,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A thin saj flatbread folded over labneh, tomato, cucumber, olives and mint. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t017",
+   "cat": "saj",
+   "name": "صاج زعتر وجبنة",
+   "price": 120,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A thin saj flatbread folded over zaatar and melted cheese, cut open to show the filling. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t018",
+   "cat": "saj",
+   "name": "صاج زعتر ولبنة وخضار",
+   "price": 110,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A thin saj flatbread folded over zaatar, labneh and fresh vegetables, cut in half. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t019",
+   "cat": "saj",
+   "name": "صاج جبنة وسجق",
+   "price": 125,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A thin saj flatbread folded over melted cheese and sliced sujuk sausage, cut open. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t020",
+   "cat": "saj",
+   "name": "صاج جبنة وتركى",
+   "price": 130,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A thin saj flatbread folded over melted cheese and sliced turkey breast, cut open. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t021",
+   "cat": "shawarma",
+   "name": "شاورما دجاج",
+   "price": 120,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A chicken shawarma wrap in saj bread, sliced open to show shredded chicken, garlic sauce, pickles and fries. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t022",
+   "cat": "shawarma",
+   "name": "شاورما لحمة",
+   "price": 145,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A beef shawarma wrap in saj bread, sliced open to show shaved beef, tahini sauce, parsley and pickles. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t023",
+   "cat": "fried",
+   "name": "فرايز",
+   "price": 60,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A paper cone of golden crispy french fries with sea salt and a light dusting of spice. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t024",
+   "cat": "fried",
+   "name": "سمبوسك جبنة 3 حبات",
+   "price": 60,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. Three golden fried cheese sambousek pastries on baking paper, one cut open showing melted cheese. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t025",
+   "cat": "fried",
+   "name": "سمبوسك لحمة 3 حبات",
+   "price": 70,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. Three golden fried meat sambousek pastries, one broken open showing spiced minced beef filling. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t026",
+   "cat": "fried",
+   "name": "كبة 3 حبات",
+   "price": 95,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. Three fried kibbeh torpedoes with a crisp bulgur shell, one cut open showing spiced meat and pine nut filling. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t027",
+   "cat": "sweet",
+   "name": "منقوشة زبدة وسكر قرفة",
+   "price": 80,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A sweet manoushe brushed with melted butter and dusted with sugar and cinnamon. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t028",
+   "cat": "sweet",
+   "name": "منقوشة نوتيلا",
+   "price": 125,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A sweet manoushe spread with glossy chocolate hazelnut cream, folded edge. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t029",
+   "cat": "sweet",
+   "name": "منقوشة بينت بتر ومربى",
+   "price": 110,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A sweet manoushe spread with peanut butter and fruit jam in glossy swirls. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t030",
+   "cat": "sweet",
+   "name": "منقوشة نوتيلا مالدينس",
+   "price": 190,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A sweet manoushe with chocolate hazelnut spread and crushed biscuit pieces scattered on top. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t031",
+   "cat": "mini",
+   "name": "ميني صفيحة بعلبكية",
+   "price": 35,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. Small round mini baalbaki sfiha meat pies with spiced minced beef, a few stacked. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t032",
+   "cat": "mini",
+   "name": "ميني بيتزا",
+   "price": 35,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. Small round mini pizzas with tomato sauce, mozzarella and green pepper. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t033",
+   "cat": "mini",
+   "name": "ميني جبنة",
+   "price": 35,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. Small round mini cheese manoushe bites with melted cheese. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t034",
+   "cat": "mini",
+   "name": "ميني زعتر",
+   "price": 35,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. Small round mini zaatar manoushe bites with green zaatar and olive oil. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t035",
+   "cat": "mini",
+   "name": "ميني جبنة وهوت دوغ",
+   "price": 35,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. Small round mini manoushe bites with melted cheese and sliced hot dog. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t036",
+   "cat": "pizza",
+   "name": "بيتزا بيبيروني",
+   "price": 145,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A pepperoni pizza with melted mozzarella and curled crisp pepperoni, cut in slices. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t037",
+   "cat": "pizza",
+   "name": "بيتزا دجاج مع خضار",
+   "price": 180,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A chicken pizza with grilled chicken pieces, green pepper, onion and mozzarella. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t038",
+   "cat": "pizza",
+   "name": "بيتزا تيتا هيت لوفزر",
+   "price": 185,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A spicy pizza with chili flakes, jalapeno slices and melted cheese, hot and glossy. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t039",
+   "cat": "specials",
+   "name": "بيكد بيض وجبنة وبسطرمة",
+   "price": 145,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A baked egg manoushe with cheese and pastirma, egg yolk still soft in the centre. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t040",
+   "cat": "specials",
+   "name": "بيكد بيض وسجق",
+   "price": 160,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A baked egg manoushe with sliced sujuk sausage and melted cheese. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t041",
+   "cat": "specials",
+   "name": "دوبلكس زعتر وجبنة",
+   "price": 165,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A double-layer folded manoushe with zaatar and melted cheese, cut open to show the layers. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t042",
+   "cat": "specials",
+   "name": "بيستو و حلوم",
+   "price": 145,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A manoushe topped with green pesto and grilled halloumi slices with grill marks. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t043",
+   "cat": "drinks",
+   "name": "مياه",
+   "price": 15,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A cold bottle of mineral water covered in condensation beside a glass of cold water. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t044",
+   "cat": "drinks",
+   "name": "كوكاكولا",
+   "price": 30,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A cold glass bottle of cola next to a tall glass of cola with ice cubes, condensation on the glass. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t045",
+   "cat": "drinks",
+   "name": "ليمون نعناع",
+   "price": 65,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A tall glass of iced lemon and mint drink with fresh mint leaves and lemon slices, condensation. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t046",
+   "cat": "drinks",
+   "name": "رايب",
+   "price": 65,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A tall glass of cold rayeb fermented milk drink with a light foam on top. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t047",
+   "cat": "drinks",
+   "name": "برتقال",
+   "price": 90,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A tall glass of fresh orange juice with an orange slice on the rim. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t048",
+   "cat": "drinks",
+   "name": "بطيخ نعناع",
+   "price": 90,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A tall glass of watermelon and mint juice, deep pink with crushed ice and mint. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t049",
+   "cat": "drinks",
+   "name": "مانجا",
+   "price": 90,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A tall glass of thick mango juice with a mango slice on the rim. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t050",
+   "cat": "drinks",
+   "name": "ليمون نعناع تفاح اخضر",
+   "price": 100,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A tall glass of green apple, lemon and mint juice, pale green with ice. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  },
+  {
+   "stem": "t051",
+   "cat": "drinks",
+   "name": "فراولة حليب",
+   "price": 100,
+   "prompt": "Advertising food photograph for a Lebanese manoushe restaurant. A tall glass of strawberry milk, pink and creamy, with a fresh strawberry on the rim. Shot at a 45-degree angle, warm soft side light from the left, gentle natural shadow, shallow depth of field, macro detail on texture, glossy and fresh, premium menu advertisement look. Background: warm cream wall with a light oak wood surface, one simple prop only (a light wooden board or a sheet of baking paper). No tea, no coffee, no hot drinks, no hands, no people, no text, no logo, no branding, no cutlery clutter, no other dishes."
+  }
+ ]
+}
