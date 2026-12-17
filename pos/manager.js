@@ -11,18 +11,17 @@
   function setSync(t, bad) { var s = $("sync"); s.textContent = t; s.className = "pill" + (bad ? " bad" : ""); }
 
   /* ---------- gate ---------- */
-  function showGate(mode, msg) { /* mode: "login" | "setup" | "pair" */
+  function showGate(mode, msg) { /* mode: "login" | "setup" — the PIN is the only gate, there is no setup code */
     $("gate").hidden = false; $("app").hidden = true; $("logout").hidden = true;
-    $("gateTitle").textContent = mode === "setup" ? "تجهيز النظام لأول مرة" : mode === "pair" ? "ربط الجهاز" : "دخول المدير";
-    $("gpairBox").hidden = mode !== "pair"; $("gpinBox").hidden = mode === "pair";
-    $("gpin2Box").hidden = mode !== "setup"; $("gcodeBox").hidden = mode !== "setup"; $("gpin2").required = mode === "setup";
-    $("gpin").required = mode !== "pair"; $("gpair").required = mode === "pair";
+    $("gateTitle").textContent = mode === "setup" ? "تجهيز النظام لأول مرة" : "دخول المدير";
+    $("gpin2Box").hidden = mode !== "setup"; $("gpin2").required = mode === "setup";
+    $("gpin").required = true;
+    if ($("gpinLabel")) $("gpinLabel").textContent = mode === "setup" ? "اختار رقم سري للمدير" : "الرقم السري للمدير";
     $("gateForm").dataset.mode = mode; $("gateMsg").textContent = msg || "";
   }
   function boot() {
     T.call("status").then(function (st) {
       if (!st.setup) { showGate("setup"); setSync("جديد"); return; }
-      if (!T.getDev()) { showGate("pair"); setSync("جهاز غير مربوط", true); return; }
       if (tok()) return resume(); showGate("login"); setSync("غير مسجّل", true);
     }).catch(function (e) { showGate("login", T.errText(e)); setSync("مفيش اتصال", true); });
   }
@@ -48,15 +47,12 @@
   $("gateForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
     var mode = $("gateForm").dataset.mode, p = $("gpin").value;
-    if (mode === "pair") {
-      T.call("pair", { code: $("gpair").value.trim(), name: "جهاز مدير" }).then(function (d) { T.setDev(d.device); $("gpair").value = ""; showGate("login", "اتربط الجهاز. ادخل بالرقم السري."); })
-        .catch(function (e) { $("gateMsg").textContent = T.errText(e); });
-    } else if (mode === "setup") {
+    if (mode === "setup") {
       if (p !== $("gpin2").value) { $("gateMsg").textContent = "الرقمين مش متطابقين"; return; }
-      T.call("setup", { pin: p, code: $("gcode").value.trim(), menu: window.TETA_SEED, deviceName: "جهاز المدير" })
+      T.call("setup", { pin: p, menu: window.TETA_SEED, deviceName: "جهاز المدير" })
         .then(function (d) { T.setDev(d.device); return enter(p); }).catch(function (e) { $("gateMsg").textContent = T.errText(e); });
     } else enter(p);
-    $("gpin").value = ""; $("gpin2").value = ""; $("gcode").value = "";
+    $("gpin").value = ""; $("gpin2").value = "";
   });
   $("logout").addEventListener("click", function () { var t = tok(); T.clearTok(TOK_KEY); T.call("logout", { token: t }).then(function () { location.reload(); }, function () { location.reload(); }); });
 
