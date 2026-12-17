@@ -5,7 +5,7 @@
   var TOK_KEY = "teta_cashier_tok", LEGACY_KEY = "teta_pending_orders_v1"; /* v2 offline queue: read-only now, never written again */
   var menu = null, cart = {}, cat = "", query = "", mode = "delivery";
   var geo = null, kmSource = "", lastOrder = null, pollTimer = null, attempt = null;
-  var SRC_TXT = { gps: "GPS الموبايل ده", pasted: "موقع العميل اللي اتلصق", manual: "مسافة مكتوبة يدوي", saved: "عنوان محفوظ" };
+  var SRC_TXT = { gps: "GPS الموبايل ده", pasted: "موقع العميل اللي اتلصق", manual: "مسافة مكتوبة يدوي", saved: "عنوان محفوظ", web: "الموقع (دبوس العميل)" };
 
   /* ---------- legacy queue (left by the previous version) ----------
      This version never stores customer data offline. If an older version left unsent orders on this device, nothing is sent
