@@ -374,6 +374,14 @@
     if (o.name) wrap.appendChild(h("div", { text: "العميل: " + o.name }));
     if (o.phone) wrap.appendChild(h("div", { text: "تليفون: " + o.phone }));
     if (o.address) wrap.appendChild(h("div", { text: "العنوان: " + o.address }));
+    if (o.lat !== "" && o.lon !== "" && o.lat != null && o.lon != null) {
+      /* the customer dropped a pin: one tap opens it in Google Maps so the driver can navigate */
+      wrap.appendChild(h("div", null, [h("a", {
+        class: "btn olive sm", target: "_blank", rel: "noopener",
+        href: "https://www.google.com/maps?q=" + encodeURIComponent(o.lat) + "," + encodeURIComponent(o.lon),
+        text: "افتح موقع العميل على الخريطة"
+      })]));
+    }
     var t = h("table", { class: "sum" });
     o.lines.forEach(function (l) { t.appendChild(h("tr", null, [h("td", { text: l.n + " × " + Number(l.q).toLocaleString("ar-EG") }), h("td", { text: T.money(l.p * l.q) })])); });
     t.appendChild(h("tr", null, [h("td", { text: "إجمالي الأصناف" }), h("td", { text: T.money(o.subtotal) })]));
