@@ -89,7 +89,8 @@
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: payload,
       redirect: "follow",
-      credentials: "omit"
+      credentials: "omit",
+      keepalive: true /* the order record must survive the page handing over to WhatsApp */
     }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.ok) throw new Error((j && j.error) || "server_error");
       return j.data;
@@ -361,8 +362,8 @@
     var text = orderText(rows, name, phone, address);
     var url = "https://wa.me/" + WA + "?text=" + encodeURIComponent(text);
     /* Open WhatsApp first, from inside the click, so the browser does not block it. */
-    var win = window.open(url, "_blank", "noopener");
-    if (!win) location.href = url;
+    var win = window.open(url, "_blank");
+    if (win) { try { win.opener = null; } catch (e) {} } else { location.href = url; }
     /* Best effort: record the same order in the restaurant's backend so the cashier sees it
        even before he opens WhatsApp. The page never depends on this call succeeding. */
     var lines = rows.filter(function (r) { return r.id; }).map(function (r) { return { id: r.id, q: r.q }; });
