@@ -1,208 +1,246 @@
-/* Beit Teta — menu, cart and motion. No dependencies. */
+/* Beit Teta — menu, cart, WhatsApp order. No dependencies.
+   The menu comes from the restaurant's own backend (the same one the cashier and the
+   manager panel use), so a price the manager changes shows up here. If the backend is
+   unreachable the page still works on the last menu it saved, and on the printed menu
+   prices baked into this file as a last resort. */
 (function () {
   "use strict";
 
-  var CATS = [
-    { id: "zaatar", label: "منقوشة زعتر" },
-    { id: "cheese", label: "منقوشة جبنة" },
-    { id: "labneh", label: "منقوشة لبنة" },
-    { id: "meat", label: "منقوشة لحمة" },
-    { id: "saj", label: "صاج" },
-    { id: "shawarma", label: "شاورما" },
-    { id: "fried", label: "مقرمشات مقليّة" },
-    { id: "sweet", label: "حلا تيتا" },
-    { id: "mini", label: "ميني بايتس" },
-    { id: "pizza", label: "بيتزا" },
-    { id: "specials", label: "سيبشالتس بيت تيتا" },
-    { id: "drinks", label: "مشروبات" }
-  ];
+  var API = "https://script.google.com/macros/s/AKfycbyS0GxgXqO0D7ZFLtabR0FjBD4gDt3cfKCc-5Hg_zAKWA70za18GtrLSKEzG9TzLjpECA/exec";
+  var WA = "201034044969"; /* the restaurant's WhatsApp, in international form */
+  var RATE = 7;            /* EGP per km, straight line, agreed with the cashier on WhatsApp */
 
-  // أسماء وأسعار منقولة حرفياً من منيو بيت تيتا الرسمي (صفحة 01 و 02).
-  var ITEMS = [
-    { c: "zaatar", n: "منقوشة زعتر كلاسيك", p: 85 },
-    { c: "zaatar", n: "منقوشة زعتر و خضار", p: 90 },
-    { c: "zaatar", n: "منقوشة زعتر و جبنة", p: 130 },
-
-    { c: "cheese", n: "منقوشة مكس اجبان", p: 140 },
-    { c: "cheese", n: "منقوشة جبنة مع بسطرمة", p: 165 },
-    { c: "cheese", n: "منقوشة جبنة و رومي مدخن", p: 160 },
-    { c: "cheese", n: "منقوشة جبنة مع بيبرونس", p: 155 },
-    { c: "cheese", n: "منقوشة جبنة و سجق", p: 170 },
-
-    { c: "labneh", n: "منقوشة لبنة و خضار", p: 110 },
-    { c: "labneh", n: "منقوشة لبنة و زعتر", p: 110 },
-    { c: "labneh", n: "منقوشة لبنة و زعتر و خضار", p: 120 },
-
-    { c: "meat", n: "منقوشة صفيحة لحمة", p: 125 },
-    { c: "meat", n: "منقوشة لحمة و جبنة", p: 160 },
-
-    { c: "saj", n: "صاج زعتر", p: 90 },
-    { c: "saj", n: "صاج جبنة", p: 90 },
-    { c: "saj", n: "صاج لبنة وخضار", p: 90 },
-    { c: "saj", n: "صاج زعتر وجبنة", p: 120 },
-    { c: "saj", n: "صاج زعتر ولبنة وخضار", p: 110 },
-    { c: "saj", n: "صاج جبنة وسجق", p: 125 },
-    { c: "saj", n: "صاج جبنة وتركى", p: 130 },
-
-    { c: "shawarma", n: "شاورما دجاج", p: 120 },
-    { c: "shawarma", n: "شاورما لحمة", p: 145 },
-
-    { c: "fried", n: "فرايز", p: 60 },
-    { c: "fried", n: "سمبوسك جبنة 3 حبات", p: 60 },
-    { c: "fried", n: "سمبوسك لحمة 3 حبات", p: 70 },
-    { c: "fried", n: "كبة 3 حبات", p: 95 },
-
-    { c: "sweet", n: "منقوشة زبدة وسكر قرفة", p: 80 },
-    { c: "sweet", n: "منقوشة نوتيلا", p: 125 },
-    { c: "sweet", n: "منقوشة بينت بتر ومربى", p: 110 },
-    { c: "sweet", n: "منقوشة نوتيلا مالدينس", p: 190 },
-
-    { c: "mini", n: "ميني صفيحة بعلبكية", p: 35 },
-    { c: "mini", n: "ميني بيتزا", p: 35 },
-    { c: "mini", n: "ميني جبنة", p: 35 },
-    { c: "mini", n: "ميني زعتر", p: 35 },
-    { c: "mini", n: "ميني جبنة وهوت دوغ", p: 35 },
-
-    { c: "pizza", n: "بيتزا بيبيروني", p: 145 },
-    { c: "pizza", n: "بيتزا دجاج مع خضار", p: 180 },
-    { c: "pizza", n: "بيتزا تيتا هيت لوفزر", p: 185 },
-
-    { c: "specials", n: "بيكد بيض وجبنة وبسطرمة", p: 145 },
-    { c: "specials", n: "بيكد بيض وسجق", p: 160 },
-    { c: "specials", n: "دوبلكس زعتر وجبنة", p: 165 },
-    { c: "specials", n: "بيستو و حلوم", p: 145 },
-
-    { c: "drinks", n: "مياه", p: 15 },
-    { c: "drinks", n: "كوكاكولا", p: 30 },
-    { c: "drinks", n: "ليمون نعناع", p: 65 },
-    { c: "drinks", n: "رايب", p: 65 },
-    { c: "drinks", n: "برتقال", p: 90 },
-    { c: "drinks", n: "بطيخ نعناع", p: 90 },
-    { c: "drinks", n: "مانجا", p: 90 },
-    { c: "drinks", n: "ليمون نعناع تفاح اخضر", p: 100 },
-    { c: "drinks", n: "فراولة حليب", p: 100 }
-  ];
+  var FALLBACK = {
+    cats: [
+      { id: "zaatar", label: "منقوشة زعتر" },
+      { id: "cheese", label: "منقوشة جبنة" },
+      { id: "labneh", label: "منقوشة لبنة" },
+      { id: "meat", label: "منقوشة لحمة" },
+      { id: "saj", label: "صاج" },
+      { id: "shawarma", label: "شاورما" },
+      { id: "fried", label: "مقرمشات مقليّة" },
+      { id: "sweet", label: "حلا تيتا" },
+      { id: "mini", label: "ميني بايتس" },
+      { id: "pizza", label: "بيتزا" },
+      { id: "specials", label: "سيبشالتس بيت تيتا" },
+      { id: "drinks", label: "مشروبات" }
+    ],
+    /* أسماء وأسعار منقولة حرفياً من منيو بيت تيتا الرسمي. تُستخدم فقط لو السيرفر مش متاح
+       ومفيش منيو محفوظ على الجهاز. */
+    items: [
+      { c: "zaatar", n: "منقوشة زعتر كلاسيك", p: 85 },
+      { c: "zaatar", n: "منقوشة زعتر و خضار", p: 90 },
+      { c: "zaatar", n: "منقوشة زعتر و جبنة", p: 130 },
+      { c: "cheese", n: "منقوشة مكس اجبان", p: 140 },
+      { c: "cheese", n: "منقوشة جبنة مع بسطرمة", p: 165 },
+      { c: "cheese", n: "منقوشة جبنة و رومي مدخن", p: 160 },
+      { c: "cheese", n: "منقوشة جبنة مع بيبرونس", p: 155 },
+      { c: "cheese", n: "منقوشة جبنة و سجق", p: 170 },
+      { c: "labneh", n: "منقوشة لبنة و خضار", p: 110 },
+      { c: "labneh", n: "منقوشة لبنة و زعتر", p: 110 },
+      { c: "labneh", n: "منقوشة لبنة و زعتر و خضار", p: 120 },
+      { c: "meat", n: "منقوشة صفيحة لحمة", p: 125 },
+      { c: "meat", n: "منقوشة لحمة و جبنة", p: 160 },
+      { c: "saj", n: "صاج زعتر", p: 90 },
+      { c: "saj", n: "صاج جبنة", p: 90 },
+      { c: "saj", n: "صاج لحمة", p: 140 },
+      { c: "shawarma", n: "شاورما دجاج", p: 120 },
+      { c: "shawarma", n: "شاورما لحمة", p: 150 },
+      { c: "fried", n: "بطاطس", p: 40 },
+      { c: "fried", n: "اصابع موتزاريلا", p: 85 },
+      { c: "fried", n: "استربس دجاج", p: 120 },
+      { c: "sweet", n: "نوتيلا", p: 110 },
+      { c: "sweet", n: "مالدينس", p: 110 },
+      { c: "mini", n: "ميني صفيحة بعلبكية", p: 35 },
+      { c: "mini", n: "ميني بيتزا", p: 35 },
+      { c: "mini", n: "ميني جبنة", p: 35 },
+      { c: "mini", n: "ميني زعتر", p: 35 },
+      { c: "mini", n: "ميني جبنة وهوت دوغ", p: 35 },
+      { c: "pizza", n: "بيتزا بيبيروني", p: 145 },
+      { c: "pizza", n: "بيتزا دجاج مع خضار", p: 180 },
+      { c: "pizza", n: "بيتزا تيتا هيت لوفزر", p: 185 },
+      { c: "specials", n: "بيكد بيض وجبنة وبسطرمة", p: 145 },
+      { c: "specials", n: "بيكد بيض وسجق", p: 160 },
+      { c: "specials", n: "دوبلكس زعتر وجبنة", p: 165 },
+      { c: "specials", n: "بيستو و حلوم", p: 145 },
+      { c: "drinks", n: "مياه", p: 15 },
+      { c: "drinks", n: "كوكاكولا", p: 30 },
+      { c: "drinks", n: "ليمون نعناع", p: 65 },
+      { c: "drinks", n: "رايب", p: 65 },
+      { c: "drinks", n: "برتقال", p: 90 },
+      { c: "drinks", n: "بطيخ نعناع", p: 90 },
+      { c: "drinks", n: "مانجا", p: 90 },
+      { c: "drinks", n: "ليمون نعناع تفاح اخضر", p: 100 },
+      { c: "drinks", n: "فراولة حليب", p: 100 }
+    ]
+  };
 
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // Dish photos are wired by the exact Arabic dish name, so a real photo the
-  // restaurant supplies later always wins over anything generated.
-  var IMG = {
-    "منقوشة زعتر كلاسيك": "assets/images/menu/t001.webp",
-    "منقوشة زعتر و خضار": "assets/images/menu/t002.webp",
-    "منقوشة زعتر و جبنة": "assets/images/menu/t003.webp",
-    "منقوشة مكس اجبان": "assets/images/menu/t004.webp",
-    "منقوشة جبنة مع بسطرمة": "assets/images/menu/t005.webp",
-    "منقوشة جبنة و رومي مدخن": "assets/images/menu/t006.webp",
-    "منقوشة جبنة مع بيبرونس": "assets/images/menu/t007.webp",
-    "منقوشة جبنة و سجق": "assets/images/menu/t008.webp",
-    "منقوشة لبنة و خضار": "assets/images/menu/t009.webp",
-    "منقوشة لبنة و زعتر": "assets/images/menu/t010.webp",
-    "منقوشة لبنة و زعتر و خضار": "assets/images/menu/t011.webp",
-    "منقوشة صفيحة لحمة": "assets/images/menu/t012.webp",
-    "منقوشة لحمة و جبنة": "assets/images/menu/t013.webp",
-    "صاج زعتر": "assets/images/menu/t014.webp",
-    "صاج جبنة": "assets/images/menu/t015.webp",
-    "صاج لبنة وخضار": "assets/images/menu/t016.webp",
-    "صاج زعتر وجبنة": "assets/images/menu/t017.webp",
-    "صاج زعتر ولبنة وخضار": "assets/images/menu/t018.webp",
-    "صاج جبنة وسجق": "assets/images/menu/t019.webp",
-    "صاج جبنة وتركى": "assets/images/menu/t020.webp",
-    "شاورما دجاج": "assets/images/menu/t021.webp",
-    "شاورما لحمة": "assets/images/menu/t022.webp",
-    "فرايز": "assets/images/menu/t023.webp",
-    "سمبوسك جبنة 3 حبات": "assets/images/menu/t024.webp",
-    "سمبوسك لحمة 3 حبات": "assets/images/menu/t025.webp",
-    "كبة 3 حبات": "assets/images/menu/t026.webp",
-    "منقوشة زبدة وسكر قرفة": "assets/images/menu/t027.webp",
-    "منقوشة نوتيلا": "assets/images/menu/t028.webp",
-    "منقوشة بينت بتر ومربى": "assets/images/menu/t029.webp",
-    "منقوشة نوتيلا مالدينس": "assets/images/menu/t030.webp",
-    "ميني صفيحة بعلبكية": "assets/images/menu/t031.webp",
-    "ميني بيتزا": "assets/images/menu/t032.webp",
-    "ميني جبنة": "assets/images/menu/t033.webp",
-    "ميني زعتر": "assets/images/menu/t034.webp",
-    "ميني جبنة وهوت دوغ": "assets/images/menu/t035.webp",
-    "بيتزا بيبيروني": "assets/images/menu/t036.webp",
-    "بيتزا دجاج مع خضار": "assets/images/menu/t037.webp",
-    "بيتزا تيتا هيت لوفزر": "assets/images/menu/t038.webp",
-    "بيكد بيض وجبنة وبسطرمة": "assets/images/menu/t039.webp",
-    "بيكد بيض وسجق": "assets/images/menu/t040.webp",
-    "دوبلكس زعتر وجبنة": "assets/images/menu/t041.webp",
-    "بيستو و حلوم": "assets/images/menu/t042.webp",
-    "مياه": "assets/images/menu/t043.webp",
-    "كوكاكولا": "assets/images/menu/t044.webp",
-    "ليمون نعناع": "assets/images/menu/t045.webp",
-    "رايب": "assets/images/menu/t046.webp",
-    "برتقال": "assets/images/menu/t047.webp",
-    "بطيخ نعناع": "assets/images/menu/t048.webp",
-    "مانجا": "assets/images/menu/t049.webp",
-    "ليمون نعناع تفاح اخضر": "assets/images/menu/t050.webp"
-  };
-  ITEMS.forEach(function (it) { if (IMG[it.n]) it.img = IMG[it.n]; });
 
-  var catLabel = {};
-  CATS.forEach(function (c) { catLabel[c.id] = c.label; });
+  /* ---------- menu data ---------- */
+  var CACHE = "teta-pub-menu-v1";
+  var MENU = { cats: FALLBACK.cats.slice(), items: FALLBACK.items.slice() };
+  var PHOTOS = {};
 
-  /* ---------- menu render ---------- */
+  function call(action, body) {
+    var payload = JSON.stringify(Object.assign({ action: action }, body || {}));
+    return fetch(API, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: payload,
+      redirect: "follow",
+      credentials: "omit"
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok) throw new Error((j && j.error) || "server_error");
+      return j.data;
+    });
+  }
+
+  function readCache() {
+    try {
+      var raw = localStorage.getItem(CACHE);
+      if (!raw) return null;
+      var c = JSON.parse(raw);
+      if (!c || !c.menu || !c.menu.items || !c.menu.items.length) return null;
+      if (Date.now() - (c.at || 0) > 24 * 3600 * 1000) return c.menu; /* stale: show it, then refresh */
+      return c.menu;
+    } catch (e) { return null; }
+  }
+  function writeCache(menu) {
+    try { localStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), menu: menu })); } catch (e) {}
+  }
+
+  var cached = readCache();
+  if (cached) MENU = cached;
+
   var chips = document.getElementById("chips");
   var grid = document.getElementById("menuGrid");
-  var active = CATS[0].id;
+  var offersBox = document.getElementById("offers");
+  var active = (MENU.cats[0] || FALLBACK.cats[0]).id;
+  var catLabel = {};
+  function labels() {
+    catLabel = {};
+    MENU.cats.forEach(function (c) { catLabel[c.id] = c.label; });
+  }
+  labels();
 
-  CATS.forEach(function (c) {
-    var b = document.createElement("button");
-    b.className = "chip";
-    b.type = "button";
-    b.textContent = c.label;
-    b.dataset.cat = c.id;
-    b.setAttribute("aria-pressed", String(c.id === active));
-    b.addEventListener("click", function () {
-      active = c.id;
-      Array.prototype.forEach.call(chips.children, function (el) {
-        el.setAttribute("aria-pressed", String(el.dataset.cat === active));
+  function itemKey(it) { return it.id || ("n:" + it.n); }
+  function money(n) { return Number(n).toLocaleString("ar-EG") + " ج.م"; }
+
+  /* ---------- photos (served by the restaurant's own backend) ---------- */
+  function paintPhoto(box, it) {
+    if (!it.id || !it.img) return false;
+    var url = PHOTOS[it.id + ":" + it.img];
+    if (url) {
+      var im = document.createElement("img");
+      im.src = url; im.alt = it.n; im.decoding = "async";
+      box.textContent = ""; box.appendChild(im);
+      return true;
+    }
+    call("pubPhoto", { id: it.id, ref: it.img }).then(function (d) {
+      if (!d || !d.data) return;
+      PHOTOS[it.id + ":" + it.img] = d.data;
+      paintPhoto(box, it);
+    }).catch(function () {});
+    return false;
+  }
+
+  /* ---------- render ---------- */
+  function dishCard(it, i) {
+    var card = document.createElement("article");
+    card.className = "dish tilt reveal";
+    card.innerHTML =
+      '<div class="dish-top"><h3></h3><span class="price"></span></div>' +
+      '<p class="cat"></p>' +
+      '<div class="thumb">صور الأصناف قريباً</div>' +
+      '<button class="add" type="button">أضف للسلة</button>';
+    card.querySelector("h3").textContent = it.n;
+    card.querySelector(".price").textContent = it.p + " ج.م";
+    card.querySelector(".cat").textContent = catLabel[it.c] || "";
+    if (it.img) {
+      var t = card.querySelector(".thumb");
+      t.textContent = "";
+      if (!paintPhoto(t, it)) t.textContent = "";
+      if (it.ai) {
+        var tag = document.createElement("span");
+        tag.className = "ai-tag";
+        tag.textContent = "صورة توضيحية";
+        card.appendChild(tag);
+      }
+    }
+    card.querySelector(".add").addEventListener("click", function () { addToCart(it); });
+    card.style.transitionDelay = Math.min(i, 6) * 30 + "ms";
+    return card;
+  }
+
+  function renderChips() {
+    chips.textContent = "";
+    MENU.cats.forEach(function (c) {
+      var b = document.createElement("button");
+      b.className = "chip";
+      b.type = "button";
+      b.textContent = c.label;
+      b.dataset.cat = c.id;
+      b.setAttribute("aria-pressed", String(c.id === active));
+      b.addEventListener("click", function () {
+        active = c.id;
+        Array.prototype.forEach.call(chips.children, function (el) {
+          el.setAttribute("aria-pressed", String(el.dataset.cat === active));
+        });
+        render();
       });
-      render();
+      chips.appendChild(b);
     });
-    chips.appendChild(b);
-  });
+  }
+
+  function renderOffers() {
+    if (!offersBox) return;
+    var list = MENU.items.filter(function (it) { return it.offer; });
+    offersBox.textContent = "";
+    offersBox.hidden = !list.length;
+    if (!list.length) return;
+    var h = document.createElement("h3");
+    h.className = "offers-title";
+    h.textContent = "العروض";
+    offersBox.appendChild(h);
+    var row = document.createElement("div");
+    row.className = "offers-row";
+    list.forEach(function (it, i) { row.appendChild(dishCard(it, i)); });
+    offersBox.appendChild(row);
+  }
 
   function render() {
     var frag = document.createDocumentFragment();
     var note = document.getElementById("imgNote");
-    if (note) note.hidden = !ITEMS.some(function (x) { return !!x.img; });
-    ITEMS.forEach(function (it, i) {
+    if (note) note.hidden = !MENU.items.some(function (x) { return !!x.img; });
+    var shown = 0;
+    MENU.items.forEach(function (it, i) {
       if (it.c !== active) return;
-      var card = document.createElement("article");
-      card.className = "dish tilt reveal";
-      card.innerHTML =
-        '<div class="dish-top"><h3></h3><span class="price"></span></div>' +
-        '<p class="cat"></p>' +
-        '<div class="thumb">صور الأصناف قريباً</div>' +
-        '<button class="add" type="button">أضف للسلة</button>';
-      card.querySelector("h3").textContent = it.n;
-      card.querySelector(".price").textContent = it.p + " ج.م";
-      card.querySelector(".cat").textContent = catLabel[it.c];
-      if (it.img) {
-        var t = card.querySelector(".thumb");
-        var img = document.createElement("img");
-        img.src = it.img;
-        img.alt = it.n;
-        img.loading = "lazy";
-        img.decoding = "async";
-        t.textContent = "";
-        t.appendChild(img);
-      }
-      card.querySelector(".add").addEventListener("click", function () { addToCart(it); });
-      card.style.transitionDelay = Math.min(i, 6) * 30 + "ms";
-      frag.appendChild(card);
+      frag.appendChild(dishCard(it, i));
+      shown++;
     });
     grid.textContent = "";
     grid.appendChild(frag);
+    if (!shown) {
+      var p = document.createElement("p");
+      p.className = "empty";
+      p.textContent = "مفيش أصناف في القسم ده دلوقتي.";
+      grid.appendChild(p);
+    }
     observeReveal();
     attachTilt(grid);
   }
 
+  function paintAll() {
+    labels();
+    if (!MENU.cats.some(function (c) { return c.id === active; })) active = (MENU.cats[0] || { id: "zaatar" }).id;
+    renderChips();
+    renderOffers();
+    render();
+  }
+
   /* ---------- cart ---------- */
-  var KEY = "teta-cart-v1";
+  var KEY = "teta-cart-v2";
   var cart = {};
   try { cart = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { cart = {}; }
 
@@ -210,9 +248,16 @@
     try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) {}
   }
   function addToCart(it) {
-    cart[it.n] = cart[it.n] || { n: it.n, p: it.p, q: 0 };
-    cart[it.n].q += 1;
+    var k = itemKey(it);
+    cart[k] = cart[k] || { id: it.id || "", n: it.n, p: it.p, q: 0 };
+    cart[k].q += 1;
     save(); paintCart(); openCart();
+  }
+  function cartRows() {
+    return Object.keys(cart).map(function (k) { return cart[k]; }).filter(function (r) { return r.q > 0; });
+  }
+  function cartTotal() {
+    return cartRows().reduce(function (s, r) { return s + r.q * r.p; }, 0);
   }
   function paintCart() {
     var box = document.getElementById("cartItems");
@@ -234,7 +279,7 @@
     if (!rows.length) {
       var p = document.createElement("p");
       p.className = "empty";
-      p.textContent = "السلة فاضية — اختار من المنيو.";
+      p.textContent = "السلة فاضية. اختار من المنيو.";
       box.appendChild(p);
     } else {
       rows.forEach(function (d) { box.appendChild(d); });
@@ -268,6 +313,68 @@
   document.getElementById("closeCart").addEventListener("click", closeCart);
   scrim.addEventListener("click", closeCart);
 
+  /* ---------- WhatsApp order ---------- */
+  function uid() {
+    var a = new Uint8Array(9); crypto.getRandomValues(a);
+    return "w-" + Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+  }
+
+  function orderText(rows, name, phone, address) {
+    var L = ["طلب من موقع بيت تيتا", "----------------"];
+    rows.forEach(function (r) { L.push(r.q + " × " + r.n + " = " + (r.q * r.p) + " ج.م"); });
+    L.push("----------------");
+    L.push("الإجمالي: " + cartTotal() + " ج.م");
+    L.push("التوصيل: " + RATE + " ج.م/كم (يتحدد على العنوان)");
+    if (name) L.push("الاسم: " + name);
+    L.push("التليفون: " + phone);
+    if (address) L.push("العنوان: " + address);
+    return L.join("\n");
+  }
+
+  var sendBtn = document.getElementById("waSend");
+  var nameIn = document.getElementById("coName");
+  var phoneIn = document.getElementById("coPhone");
+  var addrIn = document.getElementById("coAddr");
+  var hint = document.getElementById("coHint");
+
+  function phoneOk(v) { return /^[0-9+\s-]{5,20}$/.test(String(v || "").trim()); }
+
+  function refreshSend() {
+    if (!sendBtn) return;
+    var rows = cartRows();
+    var ok = rows.length > 0 && phoneOk(phoneIn.value);
+    sendBtn.disabled = !ok;
+    sendBtn.classList.toggle("is-off", !ok);
+    if (hint) {
+      hint.textContent = !rows.length ? "اختار صنف الأول." :
+        !phoneOk(phoneIn.value) ? "اكتب رقم تليفون صحيح عشان المطعم يتواصل معاك." : "";
+    }
+  }
+  if (phoneIn) phoneIn.addEventListener("input", refreshSend);
+
+  if (sendBtn) sendBtn.addEventListener("click", function () {
+    var rows = cartRows();
+    if (!rows.length || !phoneOk(phoneIn.value)) { refreshSend(); return; }
+    var name = String(nameIn.value || "").trim().slice(0, 60);
+    var phone = String(phoneIn.value || "").trim();
+    var address = String(addrIn.value || "").trim().slice(0, 200);
+    var text = orderText(rows, name, phone, address);
+    var url = "https://wa.me/" + WA + "?text=" + encodeURIComponent(text);
+    /* Open WhatsApp first, from inside the click, so the browser does not block it. */
+    var win = window.open(url, "_blank", "noopener");
+    if (!win) location.href = url;
+    /* Best effort: record the same order in the restaurant's backend so the cashier sees it
+       even before he opens WhatsApp. The page never depends on this call succeeding. */
+    var lines = rows.filter(function (r) { return r.id; }).map(function (r) { return { id: r.id, q: r.q }; });
+    if (lines.length) {
+      call("webOrder", { uid: uid(), lines: lines, name: name, phone: phone, address: address, note: "طلب من الموقع" })
+        .then(function () {
+          if (hint) hint.textContent = "تم تسجيل الطلب في الكاشير، واتبعت على واتساب.";
+        })
+        .catch(function () { if (hint) hint.textContent = "الطلب اتبعت على واتساب. (الكاشير مش متاح دلوقتي)"; });
+    }
+  });
+
   /* ---------- motion ---------- */
   var io = null;
   function observeReveal() {
@@ -283,7 +390,6 @@
       }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
     }
     Array.prototype.forEach.call(document.querySelectorAll(".reveal:not(.in)"), function (el) {
-      // anything already at or above the fold must not wait for the observer
       if (el.getBoundingClientRect().top < window.innerHeight * 0.95) { el.classList.add("in"); return; }
       io.observe(el);
     });
@@ -323,18 +429,28 @@
 
   document.getElementById("year").textContent = String(new Date().getFullYear());
 
-  // reveal the static blocks
   Array.prototype.forEach.call(document.querySelectorAll(".card-feat, .about-txt, .visit-card"), function (el) {
     el.classList.add("reveal");
   });
 
-  // failsafe: never leave content invisible if an observer callback is missed
   setTimeout(function () {
     Array.prototype.forEach.call(document.querySelectorAll(".reveal:not(.in)"), function (el) { el.classList.add("in"); });
   }, 2500);
 
-  render();
+  paintAll();
   paintCart();
+  refreshSend();
   observeReveal();
   attachTilt(document);
+
+  /* live menu: cached first paint above, then the restaurant's current menu */
+  call("pubMenu").then(function (d) {
+    var m = d && d.menu;
+    if (!m || !m.items || !m.items.length) return;
+    MENU = { cats: m.cats || [], items: m.items || [] };
+    writeCache(MENU);
+    paintAll();
+    paintCart();
+    refreshSend();
+  }).catch(function () {});
 })();
