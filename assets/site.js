@@ -81,6 +81,65 @@
   var CACHE = "teta-pub-menu-v1";
   var MENU = { cats: FALLBACK.cats.slice(), items: FALLBACK.items.slice() };
   var PHOTOS = {};
+  /* أسماء الأصناف → صور توضيحية محفوظة مع الموقع (مقاس صغير). بتظهر بس لما الإدارة
+     مش ناشرة صورة للصنف من لوحة المدير؛ صورة المدير دايمًا بتغلب. */
+  var REPO = {
+    "فراولة حليب": "assets/images/menu/t051.webp",
+    "منقوشة زعتر كلاسيك": "assets/images/menu/t001.webp",
+    "منقوشة زعتر و خضار": "assets/images/menu/t002.webp",
+    "منقوشة زعتر و جبنة": "assets/images/menu/t003.webp",
+    "منقوشة مكس اجبان": "assets/images/menu/t004.webp",
+    "منقوشة جبنة مع بسطرمة": "assets/images/menu/t005.webp",
+    "منقوشة جبنة و رومي مدخن": "assets/images/menu/t006.webp",
+    "منقوشة جبنة مع بيبرونس": "assets/images/menu/t007.webp",
+    "منقوشة جبنة و سجق": "assets/images/menu/t008.webp",
+    "منقوشة لبنة و خضار": "assets/images/menu/t009.webp",
+    "منقوشة لبنة و زعتر": "assets/images/menu/t010.webp",
+    "منقوشة لبنة و زعتر و خضار": "assets/images/menu/t011.webp",
+    "منقوشة صفيحة لحمة": "assets/images/menu/t012.webp",
+    "منقوشة لحمة و جبنة": "assets/images/menu/t013.webp",
+    "صاج زعتر": "assets/images/menu/t014.webp",
+    "صاج جبنة": "assets/images/menu/t015.webp",
+    "صاج لبنة وخضار": "assets/images/menu/t016.webp",
+    "صاج زعتر وجبنة": "assets/images/menu/t017.webp",
+    "صاج زعتر ولبنة وخضار": "assets/images/menu/t018.webp",
+    "صاج جبنة وسجق": "assets/images/menu/t019.webp",
+    "صاج جبنة وتركى": "assets/images/menu/t020.webp",
+    "شاورما دجاج": "assets/images/menu/t021.webp",
+    "شاورما لحمة": "assets/images/menu/t022.webp",
+    "فرايز": "assets/images/menu/t023.webp",
+    "سمبوسك جبنة 3 حبات": "assets/images/menu/t024.webp",
+    "سمبوسك لحمة 3 حبات": "assets/images/menu/t025.webp",
+    "كبة 3 حبات": "assets/images/menu/t026.webp",
+    "منقوشة زبدة وسكر قرفة": "assets/images/menu/t027.webp",
+    "منقوشة نوتيلا": "assets/images/menu/t028.webp",
+    "منقوشة بينت بتر ومربى": "assets/images/menu/t029.webp",
+    "منقوشة نوتيلا مالدينس": "assets/images/menu/t030.webp",
+    "ميني صفيحة بعلبكية": "assets/images/menu/t031.webp",
+    "ميني بيتزا": "assets/images/menu/t032.webp",
+    "ميني جبنة": "assets/images/menu/t033.webp",
+    "ميني زعتر": "assets/images/menu/t034.webp",
+    "ميني جبنة وهوت دوغ": "assets/images/menu/t035.webp",
+    "بيتزا بيبيروني": "assets/images/menu/t036.webp",
+    "بيتزا دجاج مع خضار": "assets/images/menu/t037.webp",
+    "بيتزا تيتا هيت لوفزر": "assets/images/menu/t038.webp",
+    "بيكد بيض وجبنة وبسطرمة": "assets/images/menu/t039.webp",
+    "بيكد بيض وسجق": "assets/images/menu/t040.webp",
+    "دوبلكس زعتر وجبنة": "assets/images/menu/t041.webp",
+    "بيستو و حلوم": "assets/images/menu/t042.webp",
+    "مياه": "assets/images/menu/t043.webp",
+    "كوكاكولا": "assets/images/menu/t044.webp",
+    "ليمون نعناع": "assets/images/menu/t045.webp",
+    "رايب": "assets/images/menu/t046.webp",
+    "برتقال": "assets/images/menu/t047.webp",
+    "بطيخ نعناع": "assets/images/menu/t048.webp",
+    "مانجا": "assets/images/menu/t049.webp",
+    "ليمون نعناع تفاح اخضر": "assets/images/menu/t050.webp"
+  };
+  function normName(s) { return String(s || "").replace(/[\u064B-\u0652\u0670]/g, "").replace(/\s+/g, " ").trim(); }
+  var REPO_NORM = {};
+  Object.keys(REPO).forEach(function (k) { REPO_NORM[normName(k)] = REPO[k]; });
+
 
   function call(action, body) {
     var payload = JSON.stringify(Object.assign({ action: action }, body || {}));
@@ -168,6 +227,15 @@
         tag.textContent = "صورة توضيحية";
         card.appendChild(tag);
       }
+    } else {
+      var rp = REPO_NORM[normName(it.n)];
+      if (rp) {
+        var tb = card.querySelector(".thumb");
+        var ri = document.createElement("img");
+        ri.src = rp; ri.alt = it.n; ri.loading = "lazy"; ri.decoding = "async";
+        tb.textContent = "";
+        tb.appendChild(ri);
+      }
     }
     card.querySelector(".add").addEventListener("click", function () { addToCart(it); });
     card.style.transitionDelay = Math.min(i, 6) * 30 + "ms";
@@ -213,7 +281,7 @@
   function render() {
     var frag = document.createDocumentFragment();
     var note = document.getElementById("imgNote");
-    if (note) note.hidden = !MENU.items.some(function (x) { return !!x.img; });
+    if (note) note.hidden = !MENU.items.some(function (x) { return !!x.img || !!REPO_NORM[normName(x.n)]; });
     var shown = 0;
     MENU.items.forEach(function (it, i) {
       if (it.c !== active) return;
