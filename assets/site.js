@@ -15,18 +15,18 @@
       { id: "zaatar", label: "منقوشة زعتر" },
       { id: "cheese", label: "منقوشة جبنة" },
       { id: "labneh", label: "منقوشة لبنة" },
+      { id: "sweet", label: "حلا تيتا" },
       { id: "meat", label: "منقوشة لحمة" },
       { id: "saj", label: "صاج" },
       { id: "shawarma", label: "شاورما" },
       { id: "fried", label: "مقرمشات مقليّة" },
-      { id: "sweet", label: "حلا تيتا" },
       { id: "mini", label: "ميني بايتس" },
       { id: "pizza", label: "بيتزا" },
       { id: "specials", label: "سيبشالتس بيت تيتا" },
       { id: "drinks", label: "مشروبات" }
     ],
-    /* أسماء وأسعار منقولة حرفياً من منيو بيت تيتا الرسمي. تُستخدم فقط لو السيرفر مش متاح
-       ومفيش منيو محفوظ على الجهاز. */
+    /* أسماء وأسعار منقولة حرفياً من منيو بيت تيتا الرسمي (الصفحتين)، بنفس ترتيب
+       المنيو المطبوع. المشروبات السخنة مش موجودة على الموقع بقرار يحيى. */
     items: [
       { c: "zaatar", n: "منقوشة زعتر كلاسيك", p: 85 },
       { c: "zaatar", n: "منقوشة زعتر و خضار", p: 90 },
@@ -39,18 +39,25 @@
       { c: "labneh", n: "منقوشة لبنة و خضار", p: 110 },
       { c: "labneh", n: "منقوشة لبنة و زعتر", p: 110 },
       { c: "labneh", n: "منقوشة لبنة و زعتر و خضار", p: 120 },
+      { c: "sweet", n: "منقوشة زبدة وسكر قرفة", p: 80 },
+      { c: "sweet", n: "منقوشة نوتيلا", p: 125 },
+      { c: "sweet", n: "منقوشة بينت بتر ومربى", p: 110 },
+      { c: "sweet", n: "منقوشة نوتيلا مالدينس", p: 190 },
       { c: "meat", n: "منقوشة صفيحة لحمة", p: 125 },
       { c: "meat", n: "منقوشة لحمة و جبنة", p: 160 },
       { c: "saj", n: "صاج زعتر", p: 90 },
       { c: "saj", n: "صاج جبنة", p: 90 },
-      { c: "saj", n: "صاج لحمة", p: 140 },
+      { c: "saj", n: "صاج لبنة وخضار", p: 90 },
+      { c: "saj", n: "صاج زعتر وجبنة", p: 120 },
+      { c: "saj", n: "صاج زعتر ولبنة وخضار", p: 110 },
+      { c: "saj", n: "صاج جبنة وسجق", p: 125 },
+      { c: "saj", n: "صاج جبنة وتركى", p: 130 },
       { c: "shawarma", n: "شاورما دجاج", p: 120 },
-      { c: "shawarma", n: "شاورما لحمة", p: 150 },
-      { c: "fried", n: "بطاطس", p: 40 },
-      { c: "fried", n: "اصابع موتزاريلا", p: 85 },
-      { c: "fried", n: "استربس دجاج", p: 120 },
-      { c: "sweet", n: "نوتيلا", p: 110 },
-      { c: "sweet", n: "مالدينس", p: 110 },
+      { c: "shawarma", n: "شاورما لحمة", p: 145 },
+      { c: "fried", n: "فرايز", p: 60 },
+      { c: "fried", n: "سمبوسك جبنة 3 حبات", p: 60 },
+      { c: "fried", n: "سمبوسك لحمة 3 حبات", p: 70 },
+      { c: "fried", n: "كبة 3 حبات", p: 95 },
       { c: "mini", n: "ميني صفيحة بعلبكية", p: 35 },
       { c: "mini", n: "ميني بيتزا", p: 35 },
       { c: "mini", n: "ميني جبنة", p: 35 },
@@ -74,6 +81,8 @@
       { c: "drinks", n: "فراولة حليب", p: 100 }
     ]
   };
+
+  var ORDER = ["zaatar", "cheese", "labneh", "sweet", "meat", "saj", "shawarma", "fried", "mini", "pizza", "specials", "drinks"];
 
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -300,7 +309,18 @@
     attachTilt(grid);
   }
 
+  function sortCats() {
+    var rank = {};
+    ORDER.forEach(function (id, i) { rank[id] = i; });
+    MENU.cats = MENU.cats.map(function (c, i) { return { c: c, i: i }; }).sort(function (a, b) {
+      var ra = rank[a.c.id] === undefined ? ORDER.length + a.i : rank[a.c.id];
+      var rb = rank[b.c.id] === undefined ? ORDER.length + b.i : rank[b.c.id];
+      return ra - rb;
+    }).map(function (x) { return x.c; });
+  }
+
   function paintAll() {
+    sortCats();
     labels();
     if (!MENU.cats.some(function (c) { return c.id === active; })) active = (MENU.cats[0] || { id: "zaatar" }).id;
     renderChips();
