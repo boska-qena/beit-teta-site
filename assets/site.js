@@ -222,7 +222,7 @@
       '<div class="thumb"><span class="thumb-ph">صور الأصناف قريباً</span></div>' +
       '<div class="dish-top"><h3></h3><span class="price"></span></div>' +
       '<p class="dish-desc" hidden></p>' +
-      '<div class="dish-foot"><button class="add" type="button">أضف <span aria-hidden="true">+</span></button><span class="price-2"></span></div>';
+      '<div class="dish-foot"><span class="price-2"></span><button class="add" type="button">أضف <span aria-hidden="true">+</span></button></div>';
     card.querySelector("h3").textContent = it.n;
     card.querySelector(".price").textContent = it.p + " ج.م";
     card.querySelector(".price-2").textContent = it.p + " ج.م";
@@ -401,7 +401,10 @@
     var k = itemKey(it);
     cart[k] = cart[k] || { id: it.id || "", n: it.n, p: it.p, q: 0 };
     cart[k].q += 1;
-    save(); paintCart(); openCart();
+    save(); paintCart();
+    /* the bar shows the new count; the cart itself opens only when he asks for it */
+    var bar = document.getElementById("cartBar");
+    if (bar) { bar.classList.add("bump"); setTimeout(function () { bar.classList.remove("bump"); }, 320); }
   }
   function cartRows() {
     return Object.keys(cart).map(function (k) { return cart[k]; }).filter(function (r) { return r.q > 0; });

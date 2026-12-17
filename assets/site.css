@@ -414,3 +414,5 @@ ul { margin: 0; padding: 0; list-style: none; }
 .cart-bar.is-empty button { background: rgba(122, 31, 43, .82); }
 body { padding-bottom: 86px; }
 .dv-desc { padding: 0 18px 12px; font-size: 13px; line-height: 1.6; color: var(--ink-soft); }
+
+.cart-bar.bump button { transform: scale(1.03); transition: transform .16s ease; }
