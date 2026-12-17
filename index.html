@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#f6efe0" />
     <link rel="icon" href="brand/teta-logo.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="brand/teta-logo.svg" />
-    <link rel="stylesheet" href="assets/site.css?v=15" />
+    <link rel="stylesheet" href="assets/site.css?v=16" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -166,6 +166,12 @@
       </div>
     </footer>
 
+    <div class="cart-bar" id="cartBar">
+      <button type="button" id="cartBarBtn">
+        <span class="cb-left"><span class="cb-badge" id="barCount">0</span> عرض السلة</span>
+        <span class="cb-total"><strong id="barTotal">0</strong> ج.م</span>
+      </button>
+    </div>
     <aside class="drawer" id="drawer" aria-hidden="true" inert aria-label="السلة">
       <div class="drawer-head">
         <h2>السلة</h2>
@@ -193,10 +199,11 @@
       <h2 id="dvName"></h2>
       <p class="dv-cat" id="dvCat"></p>
       <p class="dv-price"><strong id="dvPrice"></strong> ج.م</p>
+      <p class="dv-desc" id="dvDesc" hidden></p>
       <button class="btn btn-solid" id="dvAdd" type="button">أضف للسلة</button>
     </dialog>
     <div class="scrim" id="scrim" hidden></div>
 
-    <script src="assets/site.js?v=15" defer></script>
+    <script src="assets/site.js?v=16" defer></script>
   </body>
 </html>

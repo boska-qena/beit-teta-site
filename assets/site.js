@@ -219,17 +219,24 @@
     var card = document.createElement("article");
     card.className = "dish tilt reveal";
     card.innerHTML =
+      '<div class="thumb"><span class="thumb-ph">صور الأصناف قريباً</span></div>' +
       '<div class="dish-top"><h3></h3><span class="price"></span></div>' +
-      '<p class="cat"></p>' +
-      '<div class="thumb">صور الأصناف قريباً</div>' +
-      '<button class="add" type="button">أضف للسلة</button>';
+      '<p class="dish-desc" hidden></p>' +
+      '<div class="dish-foot"><button class="add" type="button">أضف <span aria-hidden="true">+</span></button><span class="price-2"></span></div>';
     card.querySelector("h3").textContent = it.n;
     card.querySelector(".price").textContent = it.p + " ج.م";
-    card.querySelector(".cat").textContent = catLabel[it.c] || "";
+    card.querySelector(".price-2").textContent = it.p + " ج.م";
+    /* وصف الصنف: يظهر بس لو المطعم كتب وصف حقيقي للصنف. مفيش نص من عندنا. */
+    var desc = String(it.d || it.desc || "").trim();
+    if (desc) {
+      var dp = card.querySelector(".dish-desc");
+      dp.textContent = desc;
+      dp.hidden = false;
+    }
     if (it.img) {
       var t = card.querySelector(".thumb");
       t.textContent = "";
-      if (!paintPhoto(t, it)) t.textContent = "";
+      paintPhoto(t, it);
       if (it.ai) {
         var tag = document.createElement("span");
         tag.className = "ai-tag";
@@ -338,6 +345,7 @@
   var dvName = document.getElementById("dvName");
   var dvCat = document.getElementById("dvCat");
   var dvPrice = document.getElementById("dvPrice");
+  var dvDesc = document.getElementById("dvDesc");
   var dvAdd = document.getElementById("dvAdd");
   var dvClose = document.getElementById("dvClose");
   var dvItem = null;
@@ -353,6 +361,11 @@
     dvName.textContent = it.n;
     dvCat.textContent = catLabel[it.c] || "";
     dvPrice.textContent = String(it.p);
+    if (dvDesc) {
+      var dd = String(it.d || it.desc || "").trim();
+      dvDesc.textContent = dd;
+      dvDesc.hidden = !dd;
+    }
     var src = dishPhotoSrc(it);
     dvPhoto.textContent = "";
     if (src) {
@@ -423,6 +436,12 @@
     }
     document.getElementById("cartCount").textContent = String(count);
     document.getElementById("cartTotal").textContent = String(total);
+    var bar = document.getElementById("cartBar");
+    if (bar) {
+      document.getElementById("barCount").textContent = String(count);
+      document.getElementById("barTotal").textContent = String(total);
+      bar.classList.toggle("is-empty", !count);
+    }
   }
 
   var drawer = document.getElementById("drawer");
@@ -447,6 +466,8 @@
     if (e.key === "Escape" && drawer.classList.contains("open")) closeCart();
   });
   document.getElementById("cartBtn").addEventListener("click", openCart);
+  var barBtn = document.getElementById("cartBarBtn");
+  if (barBtn) barBtn.addEventListener("click", openCart);
   document.getElementById("closeCart").addEventListener("click", closeCart);
   scrim.addEventListener("click", closeCart);
 
