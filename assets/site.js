@@ -592,8 +592,8 @@
     }
     sendBtn.disabled = true;
     if (hint) hint.textContent = "بنسجل طلبك...";
+    /* الأحداثيات بتروح مع الطلب جوه لينك الخريطة: السيرفر بيرفض lat و lon مع بعض دلوقتي */
     var payload = { uid: uid(), lines: lines, name: name, phone: phone, address: address, note: "طلب من الموقع" };
-    if (pin) { payload.lat = pin.lat; payload.lon = pin.lon; }
     call("webOrder", payload).then(function (d) {
       var no = d && d.order && d.order.no;
       cart = {}; save(); paintCart();
