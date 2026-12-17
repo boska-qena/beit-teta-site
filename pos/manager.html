@@ -8,12 +8,7 @@
 <meta name="robots" content="noindex">
 <title>مدير بيت تيتا</title>
 <link rel="icon" href="../brand/teta-logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="pos.css?v=4">
-<style>
-  /* keep the photo preview small so the offers / publish switches stay visible on a phone */
-  #iPrev { max-height: 150px; max-width: 100%; width: auto; object-fit: cover; border-radius: 12px; }
-  #itemDlg .dlg { max-height: 88vh; overflow: auto; }
-</style>
+<link rel="stylesheet" href="pos.css?v=5">
 </head>
 <body>
 <header class="top">
@@ -72,7 +67,7 @@
     <label for="iPhoto">صورة الصنف (من موبايلك)</label>
     <input id="iPhoto" type="file" accept="image/*">
     <p class="note">بتتصغّر على الجهاز نفسه قبل الرفع، وتتحفظ جوّه النظام. مفيش صور من مواقع تانية.</p>
-    <div class="row"><img id="iPrev" class="thumb" alt="" hidden><button type="button" class="btn alt sm" id="iImgClear" hidden>شيل الصورة</button></div>
+    <div class="row"><img id="iPrev" class="prev" alt="" hidden><button type="button" class="btn alt sm" id="iImgClear" hidden>شيل الصورة</button></div>
     <p id="iPhotoMsg" class="note" role="status"></p>
     <label class="row plain"><input id="iAi" type="checkbox" class="cb"> <span class="grow">صورة توضيحية / مولّدة بالـAI (مش صورة حقيقية للأكل)</span></label>
     <p class="note">لو علّمت هنا، الصورة بتظهر للكاشير وللعملاء مع ملاحظة إنها توضيحية.</p>
