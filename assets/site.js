@@ -7,7 +7,6 @@
   "use strict";
 
   var API = "https://script.google.com/macros/s/AKfycbyS0GxgXqO0D7ZFLtabR0FjBD4gDt3cfKCc-5Hg_zAKWA70za18GtrLSKEzG9TzLjpECA/exec";
-  var WA = "201034044969"; /* the restaurant's WhatsApp, in international form */
   var RATE = 7;            /* EGP per km, straight line, agreed with the cashier on WhatsApp */
 
   var FALLBACK = {
@@ -484,17 +483,73 @@
     return hit ? hit.id : "";
   }
 
-  function orderText(rows, name, phone, address) {
-    var L = ["طلب من موقع بيت تيتا", "----------------"];
-    rows.forEach(function (r) { L.push(r.q + " × " + r.n + " = " + (r.q * r.p) + " ج.م"); });
-    L.push("----------------");
-    L.push("الإجمالي: " + cartTotal() + " ج.م");
-    L.push("التوصيل: " + RATE + " ج.م/كم (يتحدد على العنوان)");
-    if (name) L.push("الاسم: " + name);
-    L.push("التليفون: " + phone);
-    if (address) L.push("العنوان: " + address);
-    return L.join("\n");
+
+  /* ---------- delivery pin ---------- */
+  var REST = { lat: 26.154924, lon: 32.7168149 }; /* بيت تيتا — من خرائط جوجل */
+  var pin = null, pinMap = null, pinMarker = null, pinChoice = null;
+  var pinIcon = null;
+
+  function setPin(lat, lon) {
+    pinChoice = { lat: lat, lon: lon };
+    var use = document.getElementById("pinUse");
+    if (use) use.disabled = false;
+    if (!pinMap) return;
+    if (!pinIcon && window.L) {
+      pinIcon = window.L.divIcon({ className: "pin-dot", html: "", iconSize: [20, 20] });
+    }
+    if (pinMarker) pinMarker.setLatLng([lat, lon]);
+    else {
+      pinMarker = window.L.marker([lat, lon], { icon: pinIcon, draggable: true }).addTo(pinMap);
+      pinMarker.on("dragend", function () {
+        var p = pinMarker.getLatLng();
+        pinChoice = { lat: p.lat, lon: p.lng };
+      });
+    }
   }
+
+  function openPin() {
+    var dlg = document.getElementById("pinView");
+    if (!dlg) return;
+    if (!pinMap && window.L) {
+      pinMap = window.L.map("pinMap", { center: [REST.lat, REST.lon], zoom: 16 });
+      window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      }).addTo(pinMap);
+      pinMap.on("click", function (e) { setPin(e.latlng.lat, e.latlng.lng); });
+      if (pin) setPin(pin.lat, pin.lon);
+    }
+    if (dlg.showModal) { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute("open", "");
+    setTimeout(function () { if (pinMap) pinMap.invalidateSize(); }, 140);
+  }
+
+  var pinBtn = document.getElementById("pinBtn");
+  if (pinBtn) pinBtn.addEventListener("click", openPin);
+  var pinClose = document.getElementById("pinClose");
+  if (pinClose) pinClose.addEventListener("click", function () {
+    var dlg = document.getElementById("pinView");
+    if (dlg && dlg.close) dlg.close();
+  });
+  var pinUse = document.getElementById("pinUse");
+  if (pinUse) pinUse.addEventListener("click", function () {
+    if (!pinChoice) return;
+    pin = pinChoice;
+    var st = document.getElementById("pinState");
+    if (st) st.textContent = "تم تحديد الموقع ✓ (" + pin.lat.toFixed(5) + ", " + pin.lon.toFixed(5) + ")";
+    var dlg = document.getElementById("pinView");
+    if (dlg && dlg.close) dlg.close();
+    refreshSend();
+  });
+  var pinHere = document.getElementById("pinHere");
+  if (pinHere) pinHere.addEventListener("click", function () {
+    if (!navigator.geolocation) return;
+    pinHere.disabled = true;
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      pinHere.disabled = false;
+      setPin(pos.coords.latitude, pos.coords.longitude);
+      if (pinMap) pinMap.setView([pos.coords.latitude, pos.coords.longitude], 17);
+    }, function () { pinHere.disabled = false; }, { enableHighAccuracy: true, timeout: 8000 });
+  });
 
   var sendBtn = document.getElementById("waSend");
   var nameIn = document.getElementById("coName");
@@ -522,24 +577,54 @@
     if (!rows.length || !phoneOk(phoneIn.value)) { refreshSend(); return; }
     var name = String(nameIn.value || "").trim().slice(0, 60);
     var phone = String(phoneIn.value || "").trim();
-    var address = String(addrIn.value || "").trim().slice(0, 200);
-    var text = orderText(rows, name, phone, address);
-    var url = "https://wa.me/" + WA + "?text=" + encodeURIComponent(text);
-    /* Record the order in the cashier first, then hand over to WhatsApp in the same click.
-       A cart row can arrive without an id (saved while the menu was on the printed fallback),
-       so fall back to the current menu's id for the same name instead of dropping the line. */
+    var landmark = String(addrIn.value || "").trim().slice(0, 200);
+    /* The pin is what the cashier navigates by; the landmark line stays for the building. */
+    var address = landmark;
+    if (pin) {
+      var link = "https://maps.google.com/?q=" + pin.lat.toFixed(6) + "," + pin.lon.toFixed(6);
+      address = landmark ? landmark + " · " + link : link;
+    }
     var lines = rows.map(function (r) { return { id: r.id || idForName(r.n), q: r.q }; })
                     .filter(function (l) { return l.id; });
-    if (lines.length) {
-      call("webOrder", { uid: uid(), lines: lines, name: name, phone: phone, address: address, note: "طلب من الموقع" })
-        .then(function () { if (hint) hint.textContent = "تم تسجيل الطلب في الكاشير، واتبعت على واتساب."; })
-        .catch(function () { if (hint) hint.textContent = "الطلب اتبعت على واتساب. (الكاشير مش متاح دلوقتي)"; });
-    } else if (hint) {
-      hint.textContent = "الطلب اتبعت على واتساب.";
+    if (!lines.length) {
+      if (hint) hint.textContent = "الصنف مش متاح دلوقتي. حدّث الصفحة وجرّب تاني.";
+      return;
     }
-    /* Open WhatsApp from inside the click, so the browser does not block it. */
-    var win = window.open(url, "_blank");
-    if (win) { try { win.opener = null; } catch (e) {} } else { location.href = url; }
+    sendBtn.disabled = true;
+    if (hint) hint.textContent = "بنسجل طلبك...";
+    var payload = { uid: uid(), lines: lines, name: name, phone: phone, address: address, note: "طلب من الموقع" };
+    if (pin) { payload.lat = pin.lat; payload.lon = pin.lon; }
+    call("webOrder", payload).then(function (d) {
+      var no = d && d.order && d.order.no;
+      cart = {}; save(); paintCart();
+      if (hint) hint.textContent = "";
+      var ok = document.getElementById("orderOk");
+      var noEl = document.getElementById("orderNo");
+      if (noEl) noEl.textContent = no ? "#" + no : "";
+      if (ok) ok.hidden = false;
+      var drawer = document.getElementById("drawer");
+      if (drawer) drawer.classList.add("done");
+    }).catch(function () {
+      sendBtn.disabled = false;
+      refreshSend();
+      if (hint) hint.textContent = "مش قادرين نسجل طلبك دلوقتي. جرّب تاني بعد شوية.";
+    });
+  });
+
+  var okClose = document.getElementById("orderOkClose");
+  if (okClose) okClose.addEventListener("click", function () {
+    var ok = document.getElementById("orderOk");
+    var drawer = document.getElementById("drawer");
+    if (ok) ok.hidden = true;
+    if (drawer) drawer.classList.remove("done");
+    closeCart();
+    if (nameIn) nameIn.value = "";
+    if (phoneIn) phoneIn.value = "";
+    if (addrIn) addrIn.value = "";
+    pin = null;
+    var st = document.getElementById("pinState");
+    if (st) st.textContent = "لسه محددتش موقع";
+    refreshSend();
   });
 
   /* ---------- motion ---------- */
