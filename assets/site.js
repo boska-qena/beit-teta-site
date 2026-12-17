@@ -402,9 +402,8 @@
     cart[k] = cart[k] || { id: it.id || "", n: it.n, p: it.p, q: 0 };
     cart[k].q += 1;
     save(); paintCart();
-    /* the bar shows the new count; the cart itself opens only when he asks for it */
-    var bar = document.getElementById("cartBar");
-    if (bar) { bar.classList.add("bump"); setTimeout(function () { bar.classList.remove("bump"); }, 320); }
+    /* adding opens the cart, so the order form is always one tap away */
+    openCart();
   }
   function cartRows() {
     return Object.keys(cart).map(function (k) { return cart[k]; }).filter(function (r) { return r.q > 0; });
