@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex">
 <title>مدير بيت تيتا</title>
 <link rel="icon" href="../brand/teta-logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="pos.css?v=2">
+<link rel="stylesheet" href="pos.css?v=4">
 </head>
 <body>
 <header class="top">
@@ -64,6 +64,16 @@
     <label for="iName">الاسم</label><input id="iName" type="text" maxlength="60" required>
     <label for="iPrice">السعر (ج.م)</label><input id="iPrice" type="text" inputmode="decimal" required>
     <label for="iCat">القسم</label><select id="iCat"></select>
+    <label for="iPhoto">صورة الصنف (من موبايلك)</label>
+    <input id="iPhoto" type="file" accept="image/jpeg,image/png,image/webp">
+    <p class="note">بتتصغّر على الجهاز نفسه قبل الرفع، وتتحفظ جوّه النظام. مفيش صور من مواقع تانية.</p>
+    <div class="row"><img id="iPrev" class="thumb" alt="" hidden><button type="button" class="btn alt sm" id="iImgClear" hidden>شيل الصورة</button></div>
+    <p id="iPhotoMsg" class="note" role="status"></p>
+    <label class="row plain"><input id="iAi" type="checkbox" class="cb"> <span class="grow">صورة توضيحية / مولّدة بالـAI (مش صورة حقيقية للأكل)</span></label>
+    <p class="note">لو علّمت هنا، الصورة بتظهر للكاشير وللعملاء مع ملاحظة إنها توضيحية.</p>
+    <label class="row plain"><input id="iOffer" type="checkbox" class="cb"> <span class="grow">اعرضه في «العروض» فوق المنيو</span></label>
+    <label class="row plain"><input id="iPub" type="checkbox" class="cb"> <span class="grow">انشره في منيو الموقع العام</span></label>
+    <p class="note">الموقع العام بيعرض الأصناف المنشورة بس. أي صنف مش متعلّم هنا مش هيظهر للناس، حتى لو ظاهر في الكاشير.</p>
     <label class="row plain"><input id="iHidden" type="checkbox" class="cb"> <span class="grow">مخفي عن الكاشير</span></label>
     <p id="itemMsg" class="err" role="alert"></p>
     <div class="row"><button type="button" class="btn alt" id="itemCancel">إلغاء</button><button type="submit" class="btn">حفظ</button></div>
@@ -74,6 +84,6 @@
 <script src="config.js?v=2"></script>
 <script src="seed.js?v=2"></script>
 <script src="core.js?v=2"></script>
-<script src="manager.js?v=2"></script>
+<script src="manager.js?v=3"></script>
 </body>
 </html>
