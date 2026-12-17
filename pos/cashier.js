@@ -129,26 +129,59 @@
   function norm(s) { return String(s).replace(/[\u064b-\u065f\u0670]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").toLowerCase(); }
   $("q").addEventListener("input", function () { query = norm(this.value.trim()); renderList(); });
 
+  /* Photos are stored inside our own spreadsheet and fetched through an authenticated action as data: images.
+     Nothing is loaded from an outside host, and each item+version is fetched once per session. */
+  var photoCache = {};
+  function attachPhoto(it, im) {
+    var key = it.id + ":" + it.img;
+    if (photoCache[key]) { im.src = photoCache[key]; return; }
+    T.call("photo", { token: T.getTok(TOK_KEY), id: it.id, ref: it.img }).then(function (d) {
+      if (!d || !d.data) throw "no_photo";
+      photoCache[key] = d.data;
+      if (document.contains(im)) im.src = d.data;
+    }).catch(function () { if (im.parentNode) im.parentNode.removeChild(im); });
+  }
+  function thumb(it) {
+    var im = h("img", { class: "thumb", alt: "", decoding: "async" });
+    attachPhoto(it, im);
+    return im;
+  }
+  function itemRow(it, isOffer) {
+    var out = h("output", { text: String(cart[it.id] || 0) });
+    function set(q) { q = Math.max(0, Math.min(99, q)); if (q) cart[it.id] = q; else delete cart[it.id]; out.textContent = String(q); renderBar(); }
+    var kids = [];
+    if (it.img) kids.push(thumb(it));
+    var nm = [h("div", { text: it.n }), h("div", { class: "pr", text: T.money(it.p) })];
+    if (it.ai) nm.push(h("div", { class: "ai", text: "صورة توضيحية" })); /* never presented as a real dish photo */
+    kids.push(h("div", { class: "nm" }, nm));
+    kids.push(h("div", { class: "step" }, [
+      h("button", { type: "button", "aria-label": "إنقاص " + it.n, text: "−", onclick: function () { set((cart[it.id] || 0) - 1); } }),
+      out,
+      h("button", { type: "button", class: "plus", "aria-label": "زيادة " + it.n, text: "+", onclick: function () { set((cart[it.id] || 0) + 1); } })
+    ]));
+    return h("li", { class: "item" + (isOffer ? " is-offer" : "") }, kids);
+  }
   function renderList() {
     var ul = $("list"); T.clear(ul);
     var hid = {}; menu.cats.forEach(function (c) { hid[c.id] = c.hidden; });
-    var rows = menu.items.filter(function (it) {
-      if (it.hidden || hid[it.c]) return false;
-      return query ? norm(it.n).indexOf(query) !== -1 : it.c === cat;
-    });
-    $("empty").hidden = rows.length > 0;
-    rows.forEach(function (it) {
-      var out = h("output", { text: String(cart[it.id] || 0) });
-      function set(q) { q = Math.max(0, Math.min(99, q)); if (q) cart[it.id] = q; else delete cart[it.id]; out.textContent = String(q); renderBar(); }
-      ul.appendChild(h("li", { class: "item" }, [
-        h("div", { class: "nm" }, [h("div", { text: it.n }), h("div", { class: "pr", text: T.money(it.p) })]),
-        h("div", { class: "step" }, [
-          h("button", { type: "button", "aria-label": "إنقاص " + it.n, text: "−", onclick: function () { set((cart[it.id] || 0) - 1); } }),
-          out,
-          h("button", { type: "button", class: "plus", "aria-label": "زيادة " + it.n, text: "+", onclick: function () { set((cart[it.id] || 0) + 1); } })
-        ])
-      ]));
-    });
+    function shown(it) { return !it.hidden && !hid[it.c]; }
+    var n = 0;
+    if (query) {
+      menu.items.filter(function (it) { return shown(it) && norm(it.n).indexOf(query) !== -1; }).forEach(function (it) {
+        ul.appendChild(itemRow(it, !!it.offer)); n++;
+      });
+    } else {
+      var offers = menu.items.filter(function (it) { return it.offer && shown(it); });
+      if (offers.length) {
+        ul.appendChild(h("li", { class: "sec" }, [h("span", { text: "العروض" })]));
+        offers.forEach(function (it) { ul.appendChild(itemRow(it, true)); n++; });
+        ul.appendChild(h("li", { class: "sec sub" }, [h("span", { text: "المنيو" })]));
+      }
+      menu.items.filter(function (it) { return shown(it) && !it.offer && it.c === cat; }).forEach(function (it) {
+        ul.appendChild(itemRow(it, false)); n++;
+      });
+    }
+    $("empty").hidden = n > 0;
   }
 
   /* ---------- totals (display only; the server recomputes everything) ---------- */
