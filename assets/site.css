@@ -1,3 +1,6 @@
+
+/* [hidden] must win over the layout rules below (an empty offers block, a blank description, the confirmation) */
+[hidden] { display: none !important; }
 :root {
   --cream: #f6efe0;
   --cream-2: #fdf8ee;
