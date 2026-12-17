@@ -246,7 +246,11 @@
         tb.appendChild(ri);
       }
     }
-    card.querySelector(".add").addEventListener("click", function () { addToCart(it); });
+    card.querySelector(".add").addEventListener("click", function (ev) { ev.stopPropagation(); addToCart(it); });
+    card.addEventListener("click", function (ev) {
+      if (ev.target.closest(".add")) return;
+      openDish(it);
+    });
     card.style.transitionDelay = Math.min(i, 6) * 30 + "ms";
     return card;
   }
@@ -328,6 +332,50 @@
     render();
   }
 
+  /* ---------- dish details ---------- */
+  var dv = document.getElementById("dishView");
+  var dvPhoto = document.getElementById("dvPhoto");
+  var dvName = document.getElementById("dvName");
+  var dvCat = document.getElementById("dvCat");
+  var dvPrice = document.getElementById("dvPrice");
+  var dvAdd = document.getElementById("dvAdd");
+  var dvClose = document.getElementById("dvClose");
+  var dvItem = null;
+
+  function dishPhotoSrc(it) {
+    if (it.img) return PHOTOS[it.id + ":" + it.img] || "";
+    return REPO_NORM[normName(it.n)] || "";
+  }
+
+  function openDish(it) {
+    if (!dv || !dvName) return;
+    dvItem = it;
+    dvName.textContent = it.n;
+    dvCat.textContent = catLabel[it.c] || "";
+    dvPrice.textContent = String(it.p);
+    var src = dishPhotoSrc(it);
+    dvPhoto.textContent = "";
+    if (src) {
+      var im = document.createElement("img");
+      im.src = src; im.alt = it.n; im.decoding = "async";
+      dvPhoto.appendChild(im);
+    }
+    if (it.img && !src) {
+      call("pubPhoto", { id: it.id, ref: it.img }).then(function (d) {
+        if (d && d.data) { PHOTOS[it.id + ":" + it.img] = d.data; if (dvItem === it) openDish(it); }
+      }).catch(function () {});
+    }
+    if (typeof dv.showModal === "function") { if (!dv.open) dv.showModal(); }
+    else dv.setAttribute("open", "");
+  }
+
+  if (dvAdd) dvAdd.addEventListener("click", function () {
+    if (dvItem) addToCart(dvItem);
+    if (dv && dv.close) dv.close();
+  });
+  if (dvClose) dvClose.addEventListener("click", function () { if (dv.close) dv.close(); });
+  if (dv) dv.addEventListener("click", function (ev) { if (ev.target === dv && dv.close) dv.close(); });
+
   /* ---------- cart ---------- */
   var KEY = "teta-cart-v2";
   var cart = {};
@@ -408,6 +456,11 @@
     return "w-" + Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
   }
 
+  function idForName(n) {
+    var hit = MENU.items.filter(function (it) { return it.id && it.n === n; })[0];
+    return hit ? hit.id : "";
+  }
+
   function orderText(rows, name, phone, address) {
     var L = ["طلب من موقع بيت تيتا", "----------------"];
     rows.forEach(function (r) { L.push(r.q + " × " + r.n + " = " + (r.q * r.p) + " ج.م"); });
@@ -449,19 +502,21 @@
     var address = String(addrIn.value || "").trim().slice(0, 200);
     var text = orderText(rows, name, phone, address);
     var url = "https://wa.me/" + WA + "?text=" + encodeURIComponent(text);
-    /* Open WhatsApp first, from inside the click, so the browser does not block it. */
-    var win = window.open(url, "_blank");
-    if (win) { try { win.opener = null; } catch (e) {} } else { location.href = url; }
-    /* Best effort: record the same order in the restaurant's backend so the cashier sees it
-       even before he opens WhatsApp. The page never depends on this call succeeding. */
-    var lines = rows.filter(function (r) { return r.id; }).map(function (r) { return { id: r.id, q: r.q }; });
+    /* Record the order in the cashier first, then hand over to WhatsApp in the same click.
+       A cart row can arrive without an id (saved while the menu was on the printed fallback),
+       so fall back to the current menu's id for the same name instead of dropping the line. */
+    var lines = rows.map(function (r) { return { id: r.id || idForName(r.n), q: r.q }; })
+                    .filter(function (l) { return l.id; });
     if (lines.length) {
       call("webOrder", { uid: uid(), lines: lines, name: name, phone: phone, address: address, note: "طلب من الموقع" })
-        .then(function () {
-          if (hint) hint.textContent = "تم تسجيل الطلب في الكاشير، واتبعت على واتساب.";
-        })
+        .then(function () { if (hint) hint.textContent = "تم تسجيل الطلب في الكاشير، واتبعت على واتساب."; })
         .catch(function () { if (hint) hint.textContent = "الطلب اتبعت على واتساب. (الكاشير مش متاح دلوقتي)"; });
+    } else if (hint) {
+      hint.textContent = "الطلب اتبعت على واتساب.";
     }
+    /* Open WhatsApp from inside the click, so the browser does not block it. */
+    var win = window.open(url, "_blank");
+    if (win) { try { win.opener = null; } catch (e) {} } else { location.href = url; }
   });
 
   /* ---------- motion ---------- */

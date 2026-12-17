@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#f6efe0" />
     <link rel="icon" href="brand/teta-logo.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="brand/teta-logo.svg" />
-    <link rel="stylesheet" href="assets/site.css?v=10" />
+    <link rel="stylesheet" href="assets/site.css?v=14" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -187,8 +187,16 @@
         <p class="co-hint" id="coHint"></p>
       </div>
     </aside>
+    <dialog class="dish-view" id="dishView" aria-label="تفاصيل الصنف">
+      <button class="x dv-close" id="dvClose" type="button" aria-label="إغلاق">✕</button>
+      <div class="dv-photo" id="dvPhoto"></div>
+      <h2 id="dvName"></h2>
+      <p class="dv-cat" id="dvCat"></p>
+      <p class="dv-price"><strong id="dvPrice"></strong> ج.م</p>
+      <button class="btn btn-solid" id="dvAdd" type="button">أضف للسلة</button>
+    </dialog>
     <div class="scrim" id="scrim" hidden></div>
 
-    <script src="assets/site.js?v=13" defer></script>
+    <script src="assets/site.js?v=14" defer></script>
   </body>
 </html>
