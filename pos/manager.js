@@ -98,16 +98,61 @@
     box.appendChild(h("div", { class: "row" }, [sel, h("button", { class: "btn", type: "button", text: "+ صنف جديد", onclick: function () { openItem(null); } })]));
     menu.items.filter(function (i) { return !filterCat || i.c === filterCat; }).forEach(function (it) {
       box.appendChild(h("div", { class: "mrow" + (it.hidden ? " off" : "") }, [
-        h("div", { class: "nm" }, [h("div", { text: it.n }), h("div", { class: "note", text: catLabel(it.c) + " · " + T.money(it.p) + (it.hidden ? " · مخفي" : "") })]),
+        h("div", { class: "nm" }, [h("div", { text: it.n }), h("div", { class: "note", text: catLabel(it.c) + " · " + T.money(it.p) + (it.offer ? " · عرض" : "") + (it.pub ? " · منشور" : "") + (it.hidden ? " · مخفي" : "") })]),
         h("button", { class: "sm", type: "button", text: it.hidden ? "إظهار" : "إخفاء", onclick: function () { commit(function (m) { m.items.forEach(function (x) { if (x.id === it.id) x.hidden = !x.hidden; }); }); } }),
         h("button", { class: "sm", type: "button", text: "تعديل", onclick: function () { openItem(it); } }),
         h("button", { class: "sm danger", type: "button", "aria-label": "حذف " + it.n, text: "حذف", onclick: function () { if (confirm("حذف «" + it.n + "» نهائياً؟ (الطلبات القديمة مش هتتأثر)")) commit(function (m) { m.items = m.items.filter(function (x) { return x.id !== it.id; }); }, "اتحذف"); } })
       ]));
     });
   }
+  /* ---------- item photo: shrunk on the phone, stored inside our own system ---------- */
+  var pendingPhoto = null; /* {data:"data:image/jpeg;base64,..."} or {clear:true} or null = unchanged */
+  function setPhotoMsg(t) { $("iPhotoMsg").textContent = t || ""; }
+  function showPhoto(src) { var im = $("iPrev"); if (src) { im.src = src; im.hidden = false; $("iImgClear").hidden = false; } else { im.removeAttribute("src"); im.hidden = true; $("iImgClear").hidden = true; } }
+  function shrinkToDataUrl(file, cb) {
+    var rd = new FileReader();
+    rd.onerror = function () { cb("bad"); };
+    rd.onload = function () {
+      var img = new Image();
+      img.onerror = function () { cb("bad"); };
+      img.onload = function () {
+        var tries = [[480, 0.72], [400, 0.62], [320, 0.55], [240, 0.5]];
+        for (var i = 0; i < tries.length; i++) {
+          var max = tries[i][0], q = tries[i][1];
+          var sc = Math.min(1, max / Math.max(img.width, img.height));
+          var w = Math.max(1, Math.round(img.width * sc)), hh = Math.max(1, Math.round(img.height * sc));
+          var cv = document.createElement("canvas"); cv.width = w; cv.height = hh;
+          cv.getContext("2d").drawImage(img, 0, 0, w, hh);
+          var d = cv.toDataURL("image/jpeg", q); /* always JPEG: no SVG, no other type */
+          var bytes = Math.floor((d.length - d.indexOf(",") - 1) * 3 / 4);
+          if (bytes <= 33000) { cb(null, d, bytes); return; }
+        }
+        cb("big");
+      };
+      img.src = rd.result; /* a data: URL, which the page's own policy allows */
+    };
+    rd.readAsDataURL(file);
+  }
+  $("iPhoto").addEventListener("change", function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    setPhotoMsg("بنجهّز الصورة...");
+    shrinkToDataUrl(f, function (err, data, bytes) {
+      if (err) { setPhotoMsg(err === "big" ? "الصورة كبيرة أوي. جرّب صورة تانية" : "الملف مش صورة مقبولة"); this.value = ""; return; }
+      pendingPhoto = { data: data }; showPhoto(data);
+      setPhotoMsg("جاهزة للرفع (" + Math.round(bytes / 1024) + " كيلوبايت). هتتحفظ لما تضغط «حفظ».");
+    }.bind(this));
+  });
+  $("iImgClear").addEventListener("click", function () { pendingPhoto = { clear: true }; showPhoto(""); setPhotoMsg("هتتشال لما تحفظ."); });
   function openItem(it) {
-    editing = it; $("itemTitle").textContent = it ? "تعديل صنف" : "صنف جديد";
+    editing = it; pendingPhoto = null; $("iPhoto").value = ""; setPhotoMsg("");
+    $("itemTitle").textContent = it ? "تعديل صنف" : "صنف جديد";
     $("iName").value = it ? it.n : ""; $("iPrice").value = it ? String(it.p) : ""; $("iHidden").checked = it ? !!it.hidden : false;
+    $("iOffer").checked = it ? !!it.offer : false;
+    $("iPub").checked = it ? it.pub === true : false;
+    $("iAi").checked = it ? it.ai === true : false;
+    showPhoto("");
+    if (it && it.img) T.call("photo", { token: tok(), id: it.id, ref: it.img }).then(function (d) { if (d && d.data) showPhoto(d.data); }).catch(function () {});
     var s = $("iCat"); T.clear(s);
     menu.cats.forEach(function (c) { var o = h("option", { value: c.id, text: c.label }); if ((it ? it.c : filterCat) === c.id) o.selected = true; s.appendChild(o); });
     $("itemMsg").textContent = ""; $("itemDlg").showModal();
@@ -115,15 +160,26 @@
   $("itemCancel").addEventListener("click", function () { $("itemDlg").close(); });
   $("itemForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
-    var n = $("iName").value.trim(), p = num("iPrice"), c = $("iCat").value, hid = $("iHidden").checked;
+    var n = $("iName").value.trim(), p = num("iPrice"), c = $("iCat").value, hid = $("iHidden").checked, off = $("iOffer").checked, pub = $("iPub").checked, aiOn = $("iAi").checked;
     if (!n) { $("itemMsg").textContent = "اكتب الاسم"; return; }
     if (!isFinite(p) || p < 0 || p > 100000) { $("itemMsg").textContent = "السعر لازم يكون رقم بين ٠ و ١٠٠٠٠٠"; return; }
     if (HOT.test(n) && !confirm("الاسم فيه مشروب سخن (شاي/قهوة...). المنيو الرسمي مفيهوش مشروبات سخنة. تكمّل؟")) return;
-    var cur = editing;
-    commit(function (m) {
-      if (cur) m.items.forEach(function (x) { if (x.id === cur.id) { x.n = n; x.p = p; x.c = c; x.hidden = hid; } });
-      else m.items.push({ id: T.newId("i"), c: c, n: n, p: p, hidden: hid });
-    }, "اتحفظ").then(function (ok) { if (ok) $("itemDlg").close(); });
+    var cur = editing, id = cur ? cur.id : T.newId("i");
+    function saveItem(ref) {
+      commit(function (m) {
+        function apply(x) { x.n = n; x.p = p; x.c = c; x.hidden = hid; if (ref) x.img = ref; else delete x.img; if (ref && aiOn) x.ai = true; else delete x.ai; if (off) x.offer = true; else delete x.offer; if (pub) x.pub = true; else delete x.pub; }
+        if (cur) m.items.forEach(function (x) { if (x.id === cur.id) apply(x); });
+        else { var nx = { id: id, c: c, n: n, p: p, hidden: hid }; apply(nx); m.items.push(nx); }
+      }, "اتحفظ").then(function (ok) { if (ok) $("itemDlg").close(); });
+    }
+    if (pendingPhoto) {
+      var btn = $("itemForm").querySelector("button[type=submit]"); btn.disabled = true;
+      T.call("savePhoto", { token: tok(), id: id, data: pendingPhoto.clear ? "" : pendingPhoto.data })
+        .then(function (d) { btn.disabled = false; saveItem(d && d.ref ? d.ref : ""); })
+        .catch(function (e) { btn.disabled = false; $("itemMsg").textContent = T.errText(e); });
+      return;
+    }
+    saveItem(cur && cur.img ? cur.img : "");
   });
 
   /* ---------- categories ---------- */
